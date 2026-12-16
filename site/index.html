@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>WISDOM Correlation Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* One light theme by choice: a printed statistical atlas. Cool paper, navy ink, survey blue for data, one orange for "the place you picked". */
+  /* Layout: fixed masthead; each view is a three-part sheet: controls | plate | reading panel. */
+  color-scheme: light;
+  --paper: #eef0ee;
+  --sheet: #fcfcfb;
+  --ink: #0f1c2b;
+  --ink-2: #47525e;
+  --muted: #7d858c;
+  --rule: #d9ddda;
+  --accent: #1c5cab;
+  --accent-soft: #e3edf9;
+  --mark: #eb6834;
+  --pos: #256abf;
+  --neg: #cf4040;
+  --font-display: "Bricolage Grotesque", "Public Sans", system-ui, sans-serif;
+  --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 0.875rem/1.45 var(--font-body); display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+button, select, input { font: inherit; color: inherit; }
+h1, h2, h3, h4, p { margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+
+/* masthead */
+.top { display: flex; align-items: center; gap: 20px; padding: 0 20px; min-height: 58px; flex: none; background: #c5050c; color: #fff; }
+.brand { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+.brand b { font: 700 1.3125rem/1 var(--font-display); letter-spacing: -0.02em; }
+.brand span { font-size: 0.6875rem; letter-spacing: .08em; text-transform: uppercase; color: #fff; border: 1px solid #ffffffb3; padding: 2px 7px; border-radius: 3px; }
+.nav { display: flex; gap: 2px; margin-left: 8px; }
+.nav a { color: #c6ced6; text-decoration: none; padding: 19px 13px 16px; border-bottom: 3px solid transparent; font-weight: 500; }
+.nav a:hover { color: #fff; }
+.nav a.on { color: #fff; border-bottom-color: var(--mark); }
+.top .sp { flex: 1; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: var(--sheet); }
+.seg button { border: 0; background: transparent; padding: 5px 11px; cursor: pointer; color: var(--ink-2); }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button.on { background: var(--ink); color: #fff; }
+.top .seg { border-color: #ffffffb3; background: transparent; }
+.top .seg button { color: #fff; }
+.top .seg button + button { border-left-color: #ffffffb3; }
+.top .seg button.on { background: #fff; color: #c5050c; }
+
+main { flex: 1; min-height: 0; }
+.view { display: none; height: 100%; }
+.view.on { display: grid; }
+.rail { background: var(--sheet); overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 18px; }
+.rail.l { border-right: 1px solid var(--rule); }
+.rail.r { border-left: 1px solid var(--rule); }
+.plate { min-width: 0; overflow: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; }
+#v-map { grid-template-columns: 300px minmax(0, 1fr) 340px; }
+#v-matrix { grid-template-columns: 300px minmax(0, 1fr); }
+#v-methods { display: none; overflow-y: auto; }
+#v-methods.on { display: block; }
+
+.lbl { font-size: 0.6875rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; display: block; }
+select, input[type=text], input[type=search] { width: 100%; padding: 7px 9px; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
+.hint { color: var(--ink-2); font-size: 0.78125rem; }
+.note { font-size: 0.75rem; color: var(--muted); }
+.chk { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; cursor: pointer; }
+.chk input { margin-top: 3px; accent-color: var(--accent); }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { padding: 0; }
+.btn { border: 1px solid var(--rule); background: #fff; border-radius: 6px; padding: 6px 11px; cursor: pointer; }
+.btn:hover { border-color: var(--ink-2); }
+.stack { display: flex; flex-direction: column; gap: 6px; }
+.row { display: flex; gap: 8px; align-items: center; }
+
+/* map plate */
+.headline { font: 600 clamp(1.1875rem, 2.1vw, 1.6875rem)/1.15 var(--font-display); letter-spacing: -0.015em; text-wrap: balance; max-width: 30em; }
+.sub { color: var(--ink-2); font-size: 0.8125rem; }
+.sub b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.mapwrap { position: relative; flex: 1; min-height: 320px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+#map { width: 100%; height: 100%; display: block; cursor: grab; }
+#map path.c, #map path.s { stroke: var(--sheet); stroke-width: .25px; vector-effect: non-scaling-stroke; }
+#map path.s { stroke-width: .8px; }
+#map .mesh { fill: none; stroke: #fff; stroke-width: .9px; vector-effect: non-scaling-stroke; pointer-events: none; }
+#map .selo { fill: none; stroke: var(--mark); stroke-width: 2.4px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.legend { position: absolute; left: 14px; bottom: 12px; background: #fcfcfbee; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--rule); font-size: 0.71875rem; color: var(--ink-2); }
+.legend svg { display: block; }
+.zoomhint { position: absolute; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
+.scalebox { display: flex; align-items: center; gap: 8px; background: #fcfcfbee; border: 1px solid var(--rule); border-radius: 6px; padding: 4px 6px; }
+.scalebox b { font-weight: 800; margin-right: 2px; }
+.rank { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 0.8125rem; }
+.rank button { all: unset; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank button:hover { color: var(--accent); text-decoration: underline; }
+.rank span { font-variant-numeric: tabular-nums; color: var(--ink-2); text-align: right; }
+.results { border: 1px solid var(--rule); border-radius: 6px; margin-top: 4px; background: #fff; max-height: 220px; overflow: auto; }
+.results button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 6px 9px; cursor: pointer; }
+.results button:hover, .results button:focus-visible { background: var(--accent-soft); }
+
+/* profile */
+.pname { font: 700 1.5rem/1.1 var(--font-display); letter-spacing: -0.02em; }
+.big { font: 700 2.75rem/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.key { display: flex; gap: 14px; font-size: 0.71875rem; color: var(--ink-2); flex-wrap: wrap; }
+.key i { display: inline-block; vertical-align: -1px; margin-right: 4px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.ring { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink-2); background: var(--sheet); }
+.tick { width: 2px; height: 11px; background: var(--ink); }
+.gh { font-size: 0.6875rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 12px 0 3px; }
+.it { display: grid; grid-template-columns: minmax(0, 1fr) 96px 50px; gap: 8px; align-items: center; padding: 2.5px 4px; margin: 0 -4px; border-radius: 4px; cursor: pointer; font-size: 0.78125rem; }
+.it:hover { background: var(--accent-soft); }
+.it.cur { background: var(--accent-soft); font-weight: 600; }
+.it > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.it .val { text-align: right; font-variant-numeric: tabular-nums; }
+.trk { position: relative; height: 12px; }
+.trk::before { content: ""; position: absolute; left: 0; right: 0; top: 5.5px; height: 1px; background: var(--rule); }
+.trk i { position: absolute; top: 1.5px; transform: translateX(-50%); }
+.trk i.tick { top: .5px; }
+.bar { height: 6px; background: #e7eae8; border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: #9fb3c9; border-radius: 3px; }
+
+/* correlate */
+.rbig { font: 800 4rem/0.95 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.rbig small { font: 500 0.9375rem/1 var(--font-body); letter-spacing: 0; color: var(--ink-2); margin-right: 6px; }
+.ladder { display: grid; grid-template-columns: minmax(0, 1fr) 110px 48px; gap: 7px 8px; align-items: center; font-size: 0.78125rem; }
+.ladder .lt { position: relative; height: 14px; background: linear-gradient(var(--rule), var(--rule)) 50% 0 / 1px 100% no-repeat; }
+.ladder .lt i { position: absolute; top: 3px; height: 8px; border-radius: 2px; }
+.ladder .lt u { position: absolute; top: 6.5px; height: 1.5px; background: var(--ink); }
+.ladder .v { text-align: right; font-variant-numeric: tabular-nums; }
+.ladder .fin { font-weight: 700; }
+.card { border: 1px solid var(--rule); border-radius: 8px; padding: 13px 14px; background: #fff; }
+.card h3 { font: 600 0.9375rem/1.2 var(--font-display); margin-bottom: 8px; }
+.scwrap { flex: 1; min-height: 340px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; position: relative; }
+#scatter { width: 100%; height: 100%; display: block; }
+#scatter .axis path, #scatter .axis line { stroke: #c9cecb; }
+#scatter .axis text { fill: var(--ink-2); font: 0.6875rem var(--font-body); font-variant-numeric: tabular-nums; }
+#scatter .grid line { stroke: #e9ecea; }
+#scatter .axl { fill: var(--ink); font: 600 0.75rem var(--font-body); }
+#scatter circle { fill: var(--accent); fill-opacity: .42; stroke: var(--sheet); stroke-width: .6px; cursor: pointer; }
+#scatter circle.dim { fill: #9aa3ab; fill-opacity: .12; }
+#scatter circle.sel { fill: var(--mark); fill-opacity: 1; stroke: var(--ink); stroke-width: 1.5px; }
+#scatter .fit { stroke: var(--ink); stroke-width: 1.6px; fill: none; }
+.outl { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; font-size: 0.78125rem; }
+.outl button { all: unset; cursor: pointer; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.outl button:hover { color: var(--accent); text-decoration: underline; }
+
+/* matrix */
+#matrix text { font: 0.6875rem var(--font-body); fill: var(--ink); }
+#matrix .gl { font-size: 0.625rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; fill: var(--muted); }
+#matrix rect.cell { cursor: pointer; }
+#matrix rect.cell:hover { stroke: var(--ink); stroke-width: 1.5px; }
+.finding { font: 500 clamp(1.0625rem, 1.7vw, 1.375rem)/1.25 var(--font-display); letter-spacing: -0.01em; max-width: 38em; text-wrap: balance; }
+.finding b { font-weight: 800; }
+
+/* methods */
+.doc { max-width: 1060px; margin: 0 auto; padding: 34px 24px 70px; display: flex; flex-direction: column; gap: 30px; }
+.doc h1 { font: 800 clamp(1.875rem, 4vw, 2.875rem)/1.02 var(--font-display); letter-spacing: -0.03em; max-width: 16em; text-wrap: balance; }
+.doc h2 { font: 700 1.3125rem/1.2 var(--font-display); letter-spacing: -0.01em; margin-bottom: 10px; }
+.doc p, .doc li { max-width: 68ch; }
+.doc ol, .doc ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.8125rem; background: var(--sheet); }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+th { font-size: 0.6875rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.warnbox { border-left: 4px solid var(--mark); background: #fff; padding: 14px 16px; border-radius: 0 8px 8px 0; }
+
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: #fff; padding: 7px 10px; border-radius: 6px; font-size: 0.78125rem; line-height: 1.35; max-width: 300px; box-shadow: 0 4px 14px #0f1c2b33; display: none; }
+#tip b { display: block; }
+#tip span { color: #c6ced6; }
+#copybox { position: fixed; inset: 0; background: #0f1c2b99; display: none; align-items: center; justify-content: center; z-index: 30; padding: 20px; }
+#copybox .card { width: min(720px, 100%); display: flex; flex-direction: column; gap: 10px; }
+#copybox textarea { width: 100%; height: 300px; font: 0.75rem ui-monospace, monospace; }
+#loading { padding: 40px; font: 600 1.125rem var(--font-display); }
+
+.tsize { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; }
+#fsize button { font-weight: 700; padding: 3px 10px; }
+#fsize button[data-v="1"] { font-size: 13px; }
+#fsize button[data-v="1.15"] { font-size: 16px; }
+#fsize button[data-v="1.3"] { font-size: 19px; }
+.facts { margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.facts dt { font-size: 0.6875rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+.facts dd { margin: 0; }
+.facts .res { font: 600 1.25rem/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
+.cmpt { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.cmpt caption { text-align: left; font-size: 0.6875rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); padding-bottom: 6px; }
+.cmpt th, .cmpt td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--rule); }
+.cmpt thead th { font-size: 0.6875rem; font-weight: 600; color: var(--ink-2); }
+.cmpt tbody th { font-size: 0.875rem; font-weight: 600; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.cmpt .n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.cmpt tr.me th, .cmpt tr.me td { background: var(--accent-soft); }
+@media (max-width: 1180px) {
+  #v-map, #v-correlate { grid-template-columns: 270px minmax(0, 1fr); overflow-y: auto; }
+  #v-map .rail.r, #v-correlate .rail.r { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--rule); overflow: visible; }
+}
+@media (max-width: 760px) {
+  .top { height: auto; flex-wrap: wrap; padding: 10px 16px 0; gap: 8px 14px; }
+  .nav { margin-left: 0; order: 3; width: 100%; overflow-x: auto; }
+  .nav a { padding: 10px 11px 8px; }
+  .view.on { display: block; overflow-y: auto; }
+  .rail, .plate { overflow: visible; border: 0; }
+  .brand { flex-wrap: wrap; white-space: normal; }
+  .mapwrap { min-height: 0; height: auto; flex: none; display: flex; flex-direction: column; }
+  #map { height: 64vw; }
+  .legend { position: static; border: 0; }
+  .zoomhint { position: static; padding: 0 10px 10px; }
+  .scwrap { height: 90vw; flex: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>WISDOM Correlation Atlas</b><span>Unofficial prototype</span></div>
+  <div class="sp"></div>
+  <div class="tsize" role="group" aria-labelledby="tsize-l"><span id="tsize-l">Text size</span><div class="seg" id="fsize"><button data-v="1" aria-label="Normal text">A</button><button data-v="1.15" aria-label="Larger text">A</button><button data-v="1.3" aria-label="Largest text">A</button></div></div>
+  <div class="seg" id="geo" role="group" aria-label="Geography"><button data-v="county">Counties</button><button data-v="state">States</button></div>
+</header>
+
+<main>
+<div id="loading">Loading 3,144 counties…</div>
+
+<!-- ============================== MAP ============================== -->
+<section class="view" id="v-map">
+  <aside class="rail l">
+    <div><label class="lbl" for="mapvar">Show on the map</label><select id="mapvar"></select></div>
+    <div><span class="lbl">Shade by</span>
+      <div class="seg" id="mapscale"><button data-v="seq">Value</button><button data-v="div">Gap from U.S.</button></div></div>
+    <div><label class="lbl" for="statefilter">Zoom to a state</label><select id="statefilter"></select></div>
+    <div><label class="lbl" for="search">Find a place</label>
+      <input type="search" id="search" placeholder="Try Dane, Cook, Maricopa…" autocomplete="off">
+      <div class="results" id="results" hidden></div></div>
+    <div><span class="lbl" id="rank-h">Highest</span><div class="rank" id="rank-hi"></div></div>
+    <div><span class="lbl">Lowest</span><div class="rank" id="rank-lo"></div></div>
+  </aside>
+  <div class="plate">
+    <div><h1 class="headline" id="map-h"></h1><p class="sub" id="map-sub"></p></div>
+    <div class="mapwrap">
+      <svg id="map" viewBox="0 0 975 610" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of the selected measure"></svg>
+      <div class="legend" id="legend"></div>
+      <div class="zoomhint">
+        <div class="scalebox" role="group" aria-label="Color scale"><svg width="14" height="30" viewBox="0 0 14 30" aria-hidden="true"><defs><linearGradient id="thg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#154a8c"/><stop offset=".5" stop-color="#eeeeea"/><stop offset="1" stop-color="#b23a1a"/></linearGradient></defs><rect x="4" y="1" width="6" height="21" rx="3" fill="url(#thg)" stroke="#47525e"/><circle cx="7" cy="24.5" r="4.5" fill="#154a8c" stroke="#47525e"/></svg><div class="seg" id="maprange"><button data-v="full" title="Colors run from 0% to 100%"><b>1</b> Full scale</button><button data-v="fit" title="Colors stretch over the values on this map"><b>2</b> Only values</button></div></div>
+        <button class="btn" id="zoom-reset">Reset view</button>
+      </div>
+    </div>
+  </div>
+  <aside class="rail r" id="profile"></aside>
+</section>
+
+</main>
+
+<div id="tip"></div>
+<div id="copybox"><div class="card"><h3>Copy this data</h3><p class="hint">Your browser blocked the clipboard. Select the text and copy it.</p><textarea id="copytext" readonly></textarea><div><button class="btn" id="copyclose">Close</button></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+/*STATS-START*/
+const Stats = (() => {
+  function wcorr(x, y, w) {
+    const n = x.length; let sw = 0, sx = 0, sy = 0;
+    for (let i = 0; i < n; i++) { sw += w[i]; sx += w[i] * x[i]; sy += w[i] * y[i]; }
+    const mx = sx / sw, my = sy / sw; let sxx = 0, syy = 0, sxy = 0;
+    for (let i = 0; i < n; i++) { const dx = x[i] - mx, dy = y[i] - my; sxx += w[i] * dx * dx; syy += w[i] * dy * dy; sxy += w[i] * dx * dy; }
+    return (sxx > 1e-12 && syy > 1e-12) ? sxy / Math.sqrt(sxx * syy) : NaN;
+  }
+  function ranks(x) {
+    const n = x.length, o = Array.from({ length: n }, (_, i) => i).sort((a, b) => x[a] - x[b]);
+    const r = new Float64Array(n); let i = 0;
+    while (i < n) { let j = i; while (j + 1 < n && x[o[j + 1]] === x[o[i]]) j++; const avg = (i + j) / 2 + 1; for (let k = i; k <= j; k++) r[o[k]] = avg; i = j + 1; }
+    return r;
+  }
+  function demean(x, g, w) {
+    const s = new Map(), n = x.length;
+    for (let i = 0; i < n; i++) { let e = s.get(g[i]); if (!e) { e = [0, 0]; s.set(g[i], e); } e[0] += w[i] * x[i]; e[1] += w[i]; }
+    const out = new Float64Array(n);
+    for (let i = 0; i < n; i++) { const e = s.get(g[i]); out[i] = x[i] - e[0] / e[1]; }
+    return out;
+  }
+  function standardize(x, w) {
+    const n = x.length; let sw = 0, sx = 0;
+    for (let i = 0; i < n; i++) { sw += w[i]; sx += w[i] * x[i]; }
+    const m = sx / sw; let v = 0;
+    for (let i = 0; i < n; i++) v += w[i] * (x[i] - m) * (x[i] - m);
+    const sd = Math.sqrt(v / sw); if (!(sd > 1e-12)) return null;
+    const out = new Float64Array(n); for (let i = 0; i < n; i++) out[i] = (x[i] - m) / sd; return out;
+  }
+  function solve(A, b) {
+    const k = b.length, M = A.map((r, i) => [...r, b[i]]); let scale = 0;
+    for (let i = 0; i < k; i++) scale = Math.max(scale, Math.abs(A[i][i]));
+    for (let c = 0; c < k; c++) {
+      let p = c; for (let r = c + 1; r < k; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      if (Math.abs(M[p][c]) < 1e-9 * scale) return null;
+      [M[c], M[p]] = [M[p], M[c]];
+      for (let r = 0; r < k; r++) { if (r === c) continue; const f = M[r][c] / M[c][c]; if (f) for (let j = c; j <= k; j++) M[r][j] -= f * M[c][j]; }
+    }
+    return M.map((r, i) => r[k] / r[i]);
+  }
+  // weighted least squares residuals of y on [1, cols]
+  function residualizer(cols, w) {
+    const n = w.length, Z = [new Float64Array(n).fill(1), ...cols], k = Z.length;
+    const A = Array.from({ length: k }, () => new Array(k).fill(0));
+    for (let a = 0; a < k; a++) for (let b = a; b < k; b++) { let s = 0; for (let i = 0; i < n; i++) s += w[i] * Z[a][i] * Z[b][i]; A[a][b] = A[b][a] = s; }
+    return y => {
+      const bv = new Array(k);
+      for (let a = 0; a < k; a++) { let s = 0; for (let i = 0; i < n; i++) s += w[i] * Z[a][i] * y[i]; bv[a] = s; }
+      const beta = solve(A, bv); if (!beta) return null;
+      const res = new Float64Array(n);
+      for (let i = 0; i < n; i++) { let f = 0; for (let a = 0; a < k; a++) f += beta[a] * Z[a][i]; res[i] = y[i] - f; }
+      return res;
+    };
+  }
+  function keepRows(x, y, o) {
+    const ctr = o.controls || [], n = x.length, keep = [];
+    for (let i = 0; i < n; i++) {
+      if (!isFinite(x[i]) || !isFinite(y[i])) continue;
+      if (o.w && !(o.w[i] > 0)) continue;
+      let ok = true; for (const c of ctr) if (!isFinite(c[i])) { ok = false; break; }
+      if (ok) keep.push(i);
+    }
+    return keep;
+  }
+  function corrOn(keep, x, y, o) {
+    const m = keep.length; if (m < 5) return { r: NaN, n: m };
+    const pick = a => { const out = new Float64Array(m); for (let j = 0; j < m; j++) out[j] = a[keep[j]]; return out; };
+    let px = pick(x), py = pick(y); const x0 = px, y0 = py;
+    let w;
+    if (o.w) { w = pick(o.w); let s = 0; for (let j = 0; j < m; j++) s += w[j]; s /= m; for (let j = 0; j < m; j++) w[j] /= s; }
+    else w = new Float64Array(m).fill(1);
+    let cs = (o.controls || []).map(pick);
+    if (o.method === 'spearman') { px = ranks(px); py = ranks(py); cs = cs.map(ranks); }
+    if (o.groups) { const g = keep.map(i => o.groups[i]); px = demean(px, g, w); py = demean(py, g, w); cs = cs.map(c => demean(c, g, w)); }
+    if (cs.length) {
+      const zs = cs.map(c => standardize(c, w)).filter(Boolean);
+      if (zs.length) { const R = residualizer(zs, w); px = R(px); py = R(py); if (!px || !py) return { r: NaN, n: m }; }
+    }
+    return { r: wcorr(px, py, w), n: m, keep, x0, y0, rx: px, ry: py, w };
+  }
+  function corr(x, y, o = {}) { return corrOn(keepRows(x, y, o), x, y, o); }
+  function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // percentile interval from resampling whole clusters (states)
+  function bootCI(x, y, o, cluster, B = 300, seed = 11) {
+    const keep = keepRows(x, y, o), by = new Map();
+    for (const i of keep) { const g = cluster[i]; if (!by.has(g)) by.set(g, []); by.get(g).push(i); }
+    const labs = [...by.keys()], rnd = mulberry(seed), rs = [];
+    if (labs.length < 8) return null;
+    for (let b = 0; b < B; b++) {
+      const idx = [];
+      for (let j = 0; j < labs.length; j++) { const a = by.get(labs[Math.floor(rnd() * labs.length)]); for (const i of a) idx.push(i); }
+      const r = corrOn(idx, x, y, o).r; if (isFinite(r)) rs.push(r);
+    }
+    if (rs.length < B * 0.8) return null;
+    rs.sort((a, b) => a - b);
+    return [rs[Math.floor(0.025 * rs.length)], rs[Math.min(rs.length - 1, Math.floor(0.975 * rs.length))]];
+  }
+  function fitLine(x, y, w) {
+    const n = x.length; let sw = 0, sx = 0, sy = 0;
+    for (let i = 0; i < n; i++) { sw += w[i]; sx += w[i] * x[i]; sy += w[i] * y[i]; }
+    const mx = sx / sw, my = sy / sw; let sxx = 0, sxy = 0;
+    for (let i = 0; i < n; i++) { sxx += w[i] * (x[i] - mx) * (x[i] - mx); sxy += w[i] * (x[i] - mx) * (y[i] - my); }
+    const b = sxx > 0 ? sxy / sxx : 0; return { a: my - b * mx, b };
+  }
+  return { corr, corrOn, keepRows, bootCI, fitLine, ranks, wcorr };
+})();
+/*STATS-END*/
+
+// ---------------------------------------------------------------- state
+const S = { view: 'map', geo: 'county', mapVar: 'discrim_minority', mapScale: 'seq', mapRange: 'full', fontScale: (() => { try { const v = +localStorage.getItem('wisdom-atlas-text'); return [1, 1.15, 1.3].includes(v) ? v : 1; } catch (e) { return 1; } })(), stateFilter: '', sel: '55025',
+  x: 'reduce_health_disparities', y: 'le_gap_bw', method: 'pearson', weight: true, fe: false,
+  controls: ['trump24', 'ba_plus', 'pct_nhwhite', 'density', 'med_income'], plot: 'raw', mmode: 'simple', mcols: 'outside' };
+const D = {}, VAR = new Map(), GROUP = new Map();
+let CAT, TOPO, MAP;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const SEQ = ['#dbe9fb', '#b7d3f6', '#86b6ef', '#5598e7', '#2a78d6', '#1c5cab', '#104281', '#0b2f5e'];
+const NODATA = '#e4e6e3';
+const rColor = d3.scaleLinear().domain([-1, -0.5, 0, 0.5, 1]).range(['#8f1f1f', '#e58a85', '#eeeeea', '#86b6ef', '#154a8c']).clamp(true);
+
+function fmt(v, m, bare) {
+  if (!isFinite(v)) return '—';
+  const n = d3.format(`,.${m.dec}f`)(v);
+  if (m.unit === '%') return n + '%';
+  if (m.unit === '$') return '$' + n;
+  if (m.unit === '×') return n + '×';
+  if (m.unit === '' || m.unit === '/100' || bare) return n;
+  return n + ' ' + m.unit;
+}
+const fr = r => isFinite(r) ? (r < 0 ? '−' : '+') + Math.abs(r).toFixed(2).replace(/^0/, '0') : '—';
+const placeWord = (n = 2) => S.geo === 'county' ? (n === 1 ? 'county' : 'counties') : (n === 1 ? 'state' : 'states');
+function placeName(g, i) { return S.geo === 'county' ? `${g.name[i]}, ${g.st[i]}` : g.name[i]; }
+
+function buildGeo(rows, keys) {
+  const n = rows.length, g = { n, ids: [], name: [], st: [], pop: new Float64Array(n), v: {}, idx: new Map(), cache: new Map() };
+  keys.forEach(k => g.v[k] = new Float64Array(n));
+  rows.forEach((r, i) => {
+    g.ids.push(r.fips); g.name.push(r.name); g.st.push(r.st); g.idx.set(r.fips, i);
+    g.pop[i] = r.pop === '' ? NaN : +r.pop;
+    keys.forEach(k => { g.v[k][i] = (r[k] === '' || r[k] == null) ? NaN : +r[k]; });
+  });
+  return g;
+}
+const vals = k => D[S.geo].v[k];
+// values used for statistics: log10 for measures flagged log
+function sv(k) {
+  const g = D[S.geo], m = VAR.get(k);
+  if (!m.log) return g.v[k];
+  const ck = 'log:' + k; if (!g.cache.has(ck)) g.cache.set(ck, g.v[k].map(v => v > 0 ? Math.log10(v) : NaN));
+  return g.cache.get(ck);
+}
+function sorted(k) {
+  const g = D[S.geo], ck = 'sorted:' + k;
+  if (!g.cache.has(ck)) g.cache.set(ck, Float64Array.from(g.v[k]).filter(isFinite).sort());
+  return g.cache.get(ck);
+}
+function pctile(k, v) { const s = sorted(k); return s.length ? 100 * d3.bisectLeft(s, v) / s.length : NaN; }
+function wmeanOf(k) { const g = D[S.geo], a = g.v[k]; let s = 0, w = 0; for (let i = 0; i < g.n; i++) if (isFinite(a[i]) && g.pop[i] > 0) { s += a[i] * g.pop[i]; w += g.pop[i]; } return s / w; }
+function spec(xk, yk, simple) {
+  if (simple) return {};
+  const g = D[S.geo];
+  return { method: S.method, w: S.weight ? g.pop : null, groups: (S.fe && S.geo === 'county') ? g.st : null,
+    controls: S.controls.filter(k => k !== xk && k !== yk).map(sv) };
+}
+const activeControls = (xk, yk) => S.controls.filter(k => k !== xk && k !== yk);
+const adjustedOn = () => S.controls.length > 0 || (S.fe && S.geo === 'county') || S.method === 'spearman' || S.weight;
+
+// ---------------------------------------------------------------- pickers
+function fillSelect(sel, value) {
+  sel.innerHTML = '';
+  for (const g of CAT.groups) {
+    const vs = CAT.vars.filter(v => v.group === g.id); if (!vs.length) continue;
+    const og = document.createElement('optgroup'); og.label = (g.kind === 'wisdom' ? 'WISDOM · ' : '') + g.label;
+    for (const v of vs) { const o = document.createElement('option'); o.value = v.key; o.textContent = v.label; og.appendChild(o); }
+    sel.appendChild(og);
+  }
+  sel.value = value;
+}
+function refreshPickers() { fillSelect($('#mapvar'), S.mapVar); }
+function segInit(id, key, after) {
+  const box = $(id);
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; after && after(); render(); });
+}
+function segSync(id, key) { $(id).querySelectorAll('button').forEach(b => { const on = b.dataset.v === S[key]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
+function applyFont() { document.documentElement.style.fontSize = (100 * S.fontScale) + '%'; }
+
+// ---------------------------------------------------------------- tooltip
+const tip = $('#tip');
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = 'block'; const r = tip.getBoundingClientRect(); let x = e.clientX + 14, y = e.clientY + 14; if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 12; if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 12; tip.style.left = Math.max(4, x) + 'px'; tip.style.top = Math.max(4, y) + 'px'; }
+function hideTip() { tip.style.display = 'none'; }
+
+// ---------------------------------------------------------------- map
+function initMap() {
+  const svg = d3.select('#map'), W = 975, H = 610;
+  const fc = topojson.feature(TOPO, TOPO.objects.counties);
+  const path = d3.geoPath(d3.geoIdentity().reflectY(true).fitExtent([[10, 10], [W - 10, H - 10]], fc));
+  const byState = d3.group(TOPO.objects.counties.geometries, g => g.id.slice(0, 2));
+  const sFeat = [...byState].map(([sf, geoms]) => ({ type: 'Feature', id: sf, geometry: topojson.merge(TOPO, geoms) }));
+  const root = svg.append('g');
+  const gC = root.append('g'), gS = root.append('g');
+  const cP = gC.selectAll('path').data(fc.features).join('path').attr('class', 'c').attr('d', path);
+  const sP = gS.selectAll('path').data(sFeat).join('path').attr('class', 's').attr('d', path);
+  root.append('path').attr('class', 'mesh').attr('d', path(topojson.mesh(TOPO, TOPO.objects.counties, (a, b) => a !== b && a.id.slice(0, 2) !== b.id.slice(0, 2))));
+  const selo = root.append('path').attr('class', 'selo');
+  const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', e => root.attr('transform', e.transform));
+  svg.call(zoom).on('dblclick.zoom', null);
+  const feat = new Map(fc.features.map(f => [f.id, f])), sfeat = new Map(sFeat.map(f => [f.id, f]));
+  function hover(e) {
+    const d = d3.select(e.target).datum(); if (!d || !d.id) return hideTip();
+    const g = D[S.geo], i = g.idx.get(d.id); if (i == null) return hideTip();
+    const m = VAR.get(S.mapVar);
+    showTip(e, `<b>${esc(placeName(g, i))}</b>${fmt(g.v[S.mapVar][i], m)} <span>· ${esc(m.label)}</span>`);
+  }
+  root.on('pointermove', hover).on('pointerleave', hideTip).on('click', e => { const d = d3.select(e.target).datum(); if (d && d.id) { S.sel = d.id; render(); } });
+  $('#zoom-reset').addEventListener('click', () => { S.stateFilter = ''; $('#statefilter').value = ''; svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity); render(); });
+  function zoomTo(sf) {
+    if (!sf) return svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity);
+    const [[x0, y0], [x1, y1]] = path.bounds(sfeat.get(sf));
+    const k = Math.min(14, 0.88 / Math.max((x1 - x0) / W, (y1 - y0) / H));
+    svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
+  }
+  MAP = { cP, sP, gC, gS, selo, path, feat, sfeat, zoomTo };
+}
+function mapColor() {
+  const k = S.mapVar, a = sv(k), s = Float64Array.from(a).filter(isFinite).sort(), m = VAR.get(k);
+  // 1 = full scale (0% to 100% for survey items, lowest to highest otherwise); 2 = only the values on the map
+  const full = S.mapRange === 'full';
+  const lo = full ? (m.unit === '%' ? 0 : s[0]) : d3.quantileSorted(s, 0.02), hi = full ? (m.unit === '%' ? 100 : s[s.length - 1]) : d3.quantileSorted(s, 0.98);
+  if (S.mapScale === 'div') {
+    let c = m.nat != null ? m.nat : wmeanOf(k); if (m.log) c = Math.log10(c);
+    const h = Math.max(Math.abs(hi - c), Math.abs(c - lo)) || 1;
+    const sc = d3.scaleLinear().domain([c - h, c - h / 2, c, c + h / 2, c + h]).range(['#154a8c', '#86b6ef', '#eeeeea', '#f0a08a', '#b23a1a']).clamp(true);
+    return { sc, lo: c - h, hi: c + h, mid: c };
+  }
+  const sc = d3.scaleLinear().domain(d3.range(SEQ.length).map(i => lo + (hi - lo) * i / (SEQ.length - 1))).range(SEQ).clamp(true);
+  return { sc, lo, hi };
+}
+function renderMap() {
+  const g = D[S.geo], k = S.mapVar, m = VAR.get(k), a = sv(k), { sc, lo, hi, mid } = mapColor();
+  const fill = d => { const i = g.idx.get(d.id); const v = i == null ? NaN : a[i]; return isFinite(v) ? sc(v) : NODATA; };
+  MAP.gC.style('display', S.geo === 'county' ? null : 'none'); MAP.gS.style('display', S.geo === 'state' ? null : 'none');
+  (S.geo === 'county' ? MAP.cP : MAP.sP).attr('fill', fill);
+  const f = S.geo === 'county' ? MAP.feat.get(S.sel) : MAP.sfeat.get(S.sel);
+  MAP.selo.attr('d', f ? MAP.path(f) : null);
+  // headline
+  const src = CAT.sources[m.src] || { name: 'Your file', vintage: '' };
+  $('#map-h').textContent = m.q || m.label;
+  const us = m.nat != null ? `<b>${fmt(m.nat, m)}</b> of U.S. adults agree` : `U.S. population-weighted average <b>${fmt(wmeanOf(k), m)}</b>`;
+  $('#map-sub').innerHTML = `${us} · ${esc(m.desc || '')} <span class="note">${esc(src.name)}${src.vintage ? ', ' + esc(src.vintage) : ''}.</span>`;
+  // legend
+  const back = v => m.log ? Math.pow(10, v) : v, stops = d3.range(0, 1.001, 0.1);
+  const ticks = (mid != null ? [lo, mid, hi] : [lo, (lo + hi) / 2, hi]);
+  $('#legend').innerHTML = `<svg width="232" height="34"><defs><linearGradient id="lg">${stops.map(t => `<stop offset="${t * 100}%" stop-color="${sc(lo + (hi - lo) * t)}"/>`).join('')}</linearGradient></defs>
+    <rect x="6" y="0" width="220" height="11" rx="2" fill="url(#lg)"/>${ticks.map((t, j) => `<text x="${6 + 110 * j}" y="27" text-anchor="${['start', 'middle', 'end'][j]}" font-size="11" fill="#47525e">${j === 1 && mid != null ? 'U.S. ' : ''}${fmt(back(t), m, true)}${j === 2 ? (m.unit === '%' || m.unit === '$' || m.unit === '×' ? '' : ' ' + esc(m.unit)) : ''}</text>`).join('')}</svg>
+    <span style="display:inline-block;width:10px;height:10px;background:${NODATA};border-radius:2px;vertical-align:-1px"></span> No data`;
+  // ranks
+  const inF = i => S.geo === 'state' || !S.stateFilter || g.st[i] === S.stateFilter;
+  const ix = d3.range(g.n).filter(i => isFinite(g.v[k][i]) && inF(i)).sort((p, q) => g.v[k][q] - g.v[k][p]);
+  const li = i => `<button data-id="${g.ids[i]}">${esc(placeName(g, i))}</button><span>${fmt(g.v[k][i], m)}</span>`;
+  $('#rank-hi').innerHTML = ix.slice(0, 5).map(li).join(''); $('#rank-lo').innerHTML = ix.slice(-5).reverse().map(li).join('');
+  $('#rank-h').textContent = 'Highest' + (S.geo === 'county' && S.stateFilter ? ' in ' + S.stateFilter : '');
+  renderProfile();
+}
+function renderProfile() {
+  const g = D[S.geo], i = g.idx.get(S.sel), box = $('#profile');
+  if (i == null) { box.innerHTML = `<p class="hint">Click a ${placeWord(1)} on the map to see its numbers.</p>`; return; }
+  const k = S.mapVar, m = VAR.get(k), v = g.v[k][i], county = S.geo === 'county';
+  const sti = county ? D.state.byAbbr.get(g.st[i]) : null;
+  const usv = m.nat != null ? m.nat : (() => { const c = D.county, a = c.v[k]; let t = 0, w = 0; for (let j = 0; j < c.n; j++) if (isFinite(a[j]) && c.pop[j] > 0) { t += a[j] * c.pop[j]; w += c.pop[j]; } return t / w; })();
+  const word = m.unit === '%' ? 'Percent' : 'Value';
+  const rows = [[county ? 'County' : 'State', g.name[i], v]];
+  if (sti != null) rows.push(['State', D.state.name[sti], D.state.v[k][sti]]);
+  rows.push(['U.S.', 'United States', usv]);
+  box.innerHTML = `<dl class="facts">
+      <div><dt>${county ? 'County' : 'State'}</dt><dd class="pname">${esc(placeName(g, i))}</dd></div>
+      <div><dt>${word}</dt><dd class="big">${fmt(v, m)}</dd></div>
+      <div><dt>Residents</dt><dd class="res">${isFinite(g.pop[i]) ? d3.format(',')(g.pop[i]) : '—'}</dd></div>
+    </dl>
+    <p class="hint">${esc(m.label)}</p>
+    <table class="cmpt"><caption>${county ? 'County, state and U.S.' : 'State and U.S.'}</caption>
+      <thead><tr><th scope="col">Area</th><th scope="col">Name</th><th scope="col" class="n">${word}</th></tr></thead>
+      <tbody>${rows.map(([a, n, x], j) => `<tr${j === 0 ? ' class="me"' : ''}><th scope="row">${a}</th><td>${esc(n)}</td><td class="n">${fmt(x, m)}</td></tr>`).join('')}</tbody>
+    </table>`;
+}
+
+// ---------------------------------------------------------------- shared controls + routing
+function syncControls() {
+  [['#geo', 'geo'], ['#mapscale', 'mapScale'], ['#maprange', 'mapRange']].forEach(([id, k]) => segSync(id, k));
+  $('#fsize').querySelectorAll('button').forEach(b => { const on = +b.dataset.v === S.fontScale; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  $('#mapvar').value = S.mapVar; $('#statefilter').value = S.stateFilter;
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + S.view));
+}
+function render() {
+  if (!CAT) return;
+  syncControls(); hideTip();
+  renderMap();
+}
+function route() { S.view = 'map'; render(); }
+function setGeo(geo) {
+  if (geo === S.geo) return;
+  const from = D[S.geo], i = from.idx.get(S.sel);
+  if (geo === 'state') S.sel = i != null ? S.sel.slice(0, 2) : null;
+  else { // most populous county of the selected state
+    const st = i != null ? from.st[i] : null; let best = null;
+    if (st) for (let j = 0; j < D.county.n; j++) if (D.county.st[j] === st && (best == null || D.county.pop[j] > D.county.pop[best])) best = j;
+    S.sel = best != null ? D.county.ids[best] : null;
+  }
+  S.geo = geo;
+}
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); const t = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => btn.textContent = t, 1400); }
+  catch (e) { $('#copytext').value = text; $('#copybox').style.display = 'flex'; $('#copytext').select(); }
+}
+const csvCell = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+
+function wire() {
+  $('#geo').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setGeo(b.dataset.v); render(); } });
+  segInit('#mapscale', 'mapScale'); segInit('#maprange', 'mapRange');
+  $('#fsize').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.fontScale = +b.dataset.v; applyFont(); try { localStorage.setItem('wisdom-atlas-text', String(S.fontScale)); } catch (err) {} render(); });
+  $('#mapvar').addEventListener('change', e => { S.mapVar = e.target.value; render(); });
+  $('#statefilter').addEventListener('change', e => { S.stateFilter = e.target.value; const i = D.state.byAbbr.get(S.stateFilter); MAP.zoomTo(i != null ? D.state.ids[i] : null); render(); });
+  const pick = e => { const b = e.target.closest('button[data-id]'); if (b) { S.sel = b.dataset.id; $('#results').hidden = true; render(); } };
+  ['#rank-hi', '#rank-lo', '#results'].forEach(id => $(id).addEventListener('click', pick));
+  $('#search').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase(), g = D[S.geo], out = [];
+    if (q.length >= 2) {
+      const a = [], b = [];
+      for (let i = 0; i < g.n; i++) { const nm = placeName(g, i).toLowerCase(); if (nm.startsWith(q)) a.push(i); else if (nm.includes(q)) b.push(i); }
+      const byPop = (i, j) => (g.pop[j] || 0) - (g.pop[i] || 0);
+      out.push(...a.sort(byPop).slice(0, 8)); out.push(...b.sort(byPop).slice(0, 8 - out.length));
+    }
+    $('#results').hidden = !out.length; $('#results').innerHTML = out.map(i => `<button data-id="${g.ids[i]}">${esc(placeName(g, i))}</button>`).join('');
+  });
+  $('#copyclose').addEventListener('click', () => $('#copybox').style.display = 'none');
+  addEventListener('hashchange', route);
+}
+
+// ---------------------------------------------------------------- boot
+function start(saved) {
+  Promise.all([d3.json('catalog.json'), d3.csv('counties.csv'), d3.csv('states.csv'), d3.json('geo.json')]).then(([cat, crow, srow, topo]) => {
+    CAT = cat; TOPO = topo;
+    const SHORT = { trump24: '2024 vote', ba_plus: 'education', pct_nhwhite: 'race', density: 'density', med_income: 'income' };
+    cat.groups.forEach(g => GROUP.set(g.id, g));
+    cat.vars.forEach(v => { v.kind = GROUP.get(v.group).kind; if (SHORT[v.key]) v.short = SHORT[v.key]; VAR.set(v.key, v); });
+    const keys = cat.vars.map(v => v.key);
+    D.county = buildGeo(crow, keys); D.state = buildGeo(srow, keys);
+    D.state.byAbbr = new Map(D.state.st.map((s, i) => [s, i]));
+    if (saved && saved.S) Object.assign(S, saved.S);
+    applyFont();
+    $('#loading').remove();
+    refreshPickers();
+    $('#statefilter').innerHTML = '<option value="">All states</option>' + d3.range(D.state.n).sort((a, b) => d3.ascending(D.state.name[a], D.state.name[b])).map(i => `<option value="${D.state.st[i]}">${esc(D.state.name[i])}</option>`).join('');
+    initMap(); wire(); route();
+    if (S.stateFilter) { const i = D.state.byAbbr.get(S.stateFilter); if (i != null) MAP.zoomTo(D.state.ids[i]); }
+  }).catch(err => { $('#loading').textContent = 'The data files did not load. Reload the page; if it keeps failing, the data files are missing from this artifact.'; console.error(err); });
+}
+window.claude?.hot?.snapshot?.(() => ({ S }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+numpy>=2.0
+pandas>=2.2
+pyshp>=2.3
+shapely>=2.0
+scipy>=1.13  # only for tests/stats_crosscheck.py
