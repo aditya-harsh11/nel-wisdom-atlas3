@@ -32,14 +32,24 @@ server.listen(0, async () => {
     await p.screenshot({ path: path.join(out, 'desktop.png') });
 
     check(await p.locator('#map path.c').count() === 3144, 'map draws 3,144 counties');
-    check(await p.evaluate(() => getComputedStyle(document.querySelector('.top')).backgroundColor) === 'rgb(197, 5, 12)', 'header banner is red');
+    check(await p.evaluate(() => getComputedStyle(document.querySelector('.tabbar')).backgroundColor) === 'rgb(197, 5, 12)', 'section bar is UW red');
+    check(await p.locator('.masthead img[src="assets/ids-logo.png"]').count() === 1, 'masthead shows the institute logo');
+    const tabs = await p.evaluate(() => [...document.querySelectorAll('.tabs a')].map(a => ({ t: a.childNodes[0].textContent.trim(), h: a.getAttribute('href'), blank: a.target === '_blank', cur: a.getAttribute('aria-current') })));
+    check(tabs.map(t => t.t).join() === 'Maps,About,Methodology,Survey Questions,FAQ,Summary,Data Download,Feedback', 'all eight WISDOM tabs are shown in order');
+    check(tabs[0].cur === 'page' && tabs.slice(1).every(t => t.blank && /^https:\/\/ids\.wisc\.edu\/wisdom\/\?tab=[a-z-]+#[a-z-]+$/.test(t.h)), 'Maps is current; the other seven open the matching IDS tab in a new tab');
+    check(await p.getAttribute('.support .give', 'href') === 'https://secure.supportuw.org/give/?id=105195a6-a57c-488c-af39-29520fec9bf0', 'donate button links to the same UW Foundation page as IDS');
+    check(await p.getAttribute('.zoomhint .explore', 'href') === 'explore.html', 'map links to the Explore associations page');
     check(await p.evaluate(() => [...document.querySelectorAll('.view')].map(v => v.id).join()) === 'v-map', 'map is the only view');
 
-    const ticks = () => p.evaluate(() => [...document.querySelectorAll('#legend text')].map(t => t.textContent).join(' | '));
-    check((await ticks()).startsWith('0.0% | 50.0% | 100.0%'), 'scale switch starts on 1 Full scale (legend 0% to 100%)');
+    const ticks = () => p.evaluate(() => [...document.querySelectorAll('#legend-bar text')].map(t => t.textContent).join(' | '));
+    check((await ticks()).startsWith('0.0% | 50.0% | 100.0%'), 'color scheme starts on Absolute (legend 0% to 100%)');
     await p.click('#maprange button[data-v="fit"]'); await p.waitForTimeout(300);
-    check(!(await ticks()).startsWith('0.0%'), 'scale switch 2 Only values narrows the legend');
+    check(!(await ticks()).startsWith('0.0%'), 'color scheme Relative narrows the legend');
     await p.click('#maprange button[data-v="full"]');
+    await p.click('#cs-help'); await p.waitForTimeout(200);
+    check(await p.evaluate(() => document.querySelector('#cs-dialog').open), '"What is this?" opens the color scheme pop-up');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    check(!(await p.evaluate(() => document.querySelector('#cs-dialog').open)), 'the pop-up closes with Escape');
 
     const panel = await p.evaluate(() => ({
       labels: [...document.querySelectorAll('#profile dt')].map(d => d.textContent),

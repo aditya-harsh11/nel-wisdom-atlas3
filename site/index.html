@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>WISDOM Correlation Atlas</title>
+<title>WISDOM Atlas · Wisconsin Diversity Opinion Maps</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
   /* One light theme by choice: a printed statistical atlas. Cool paper, navy ink, survey blue for data, one orange for "the place you picked". */
@@ -17,7 +17,7 @@
   --sheet: #fcfcfb;
   --ink: #0f1c2b;
   --ink-2: #47525e;
-  --muted: #7d858c;
+  --muted: #5d6670;
   --rule: #d9ddda;
   --accent: #1c5cab;
   --accent-soft: #e3edf9;
@@ -92,8 +92,19 @@ legend { padding: 0; }
 .legend { position: absolute; left: 14px; bottom: 12px; background: #fcfcfbee; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--rule); font-size: 0.71875rem; color: var(--ink-2); }
 .legend svg { display: block; }
 .zoomhint { position: absolute; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
-.scalebox { display: flex; align-items: center; gap: 8px; background: #fcfcfbee; border: 1px solid var(--rule); border-radius: 6px; padding: 4px 6px; }
-.scalebox b { font-weight: 800; margin-right: 2px; }
+.cs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.cs-l { font-size: 0.6875rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+.linkbtn { all: unset; cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-size: 0.75rem; }
+.linkbtn:hover { color: var(--ink); }
+.linkbtn:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+.mapwrap { display: flex; flex-direction: column; }
+#map { flex: 1; min-height: 0; height: auto; }
+.mapfoot { flex: none; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px 16px; flex-wrap: wrap; padding: 8px 12px 12px; border-top: 1px solid var(--rule); }
+.mapfoot .legend, .mapfoot .zoomhint { position: static; }
+.mapfoot .legend { border: 0; padding: 0; background: none; }
+.mapfoot .zoomhint { margin-left: auto; flex-wrap: nowrap; align-items: flex-end; }
+.zoomhint .explore { text-decoration: none; color: var(--ink); font-weight: 600; max-width: 17.5em; font-size: 0.8125rem; text-align: left; line-height: 1.3; }
+.zoomhint .explore:hover { color: var(--accent); text-decoration: underline; }
 .rank { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 0.8125rem; }
 .rank button { all: unset; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank button:hover { color: var(--accent); text-decoration: underline; }
@@ -211,16 +222,34 @@ th { font-size: 0.6875rem; letter-spacing: .07em; text-transform: uppercase; col
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
+<link rel="stylesheet" href="frame.css">
 </head>
 <body>
-<header class="top">
-  <div class="brand"><b>WISDOM Correlation Atlas</b><span>Unofficial prototype</span></div>
+<a class="skip" href="#main">Skip to the map</a>
+<div class="screen">
+<header class="masthead">
+  <a class="logo" href="https://ids.wisc.edu/" target="_blank" rel="noopener"><img src="assets/ids-logo.png" alt="Institute for Diversity Science, University of Wisconsin–Madison (opens in a new tab)" width="546" height="120"></a>
+  <div class="title"><b>WISDOM Atlas</b><span>Wisconsin Diversity Opinion Maps</span></div>
+  <div class="sp"></div>
+  <span class="preview">Preview</span>
+</header>
+<div class="tabbar">
+  <nav class="tabs" aria-label="WISDOM sections">
+    <a href="index.html" aria-current="page">Maps</a>
+    <a href="https://ids.wisc.edu/wisdom/?tab=about#about" target="_blank" rel="noopener">About<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+    <a href="https://ids.wisc.edu/wisdom/?tab=methodology#methodology" target="_blank" rel="noopener">Methodology<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+    <a href="https://ids.wisc.edu/wisdom/?tab=survey-questions#survey-questions" target="_blank" rel="noopener">Survey Questions<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+    <a href="https://ids.wisc.edu/wisdom/?tab=faq#faq" target="_blank" rel="noopener">FAQ<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+    <a href="https://ids.wisc.edu/wisdom/?tab=summary#summary" target="_blank" rel="noopener">Summary<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+    <a href="https://ids.wisc.edu/wisdom/?tab=data-download#data-download" target="_blank" rel="noopener">Data Download<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+    <a href="https://ids.wisc.edu/wisdom/?tab=feedback#feedback" target="_blank" rel="noopener">Feedback<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+  </nav>
   <div class="sp"></div>
   <div class="tsize" role="group" aria-labelledby="tsize-l"><span id="tsize-l">Text size</span><div class="seg" id="fsize"><button data-v="1" aria-label="Normal text">A</button><button data-v="1.15" aria-label="Larger text">A</button><button data-v="1.3" aria-label="Largest text">A</button></div></div>
   <div class="seg" id="geo" role="group" aria-label="Geography"><button data-v="county">Counties</button><button data-v="state">States</button></div>
-</header>
+</div>
 
-<main>
+<main id="main">
 <div id="loading">Loading 3,144 counties…</div>
 
 <!-- ============================== MAP ============================== -->
@@ -240,10 +269,15 @@ th { font-size: 0.6875rem; letter-spacing: .07em; text-transform: uppercase; col
     <div><h1 class="headline" id="map-h"></h1><p class="sub" id="map-sub"></p></div>
     <div class="mapwrap">
       <svg id="map" viewBox="0 0 975 610" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of the selected measure"></svg>
-      <div class="legend" id="legend"></div>
+      <div class="mapfoot">
+      <div class="legend">
+        <div class="cs" role="group" aria-labelledby="cs-l"><span class="cs-l" id="cs-l">Color scheme</span><div class="seg" id="maprange"><button data-v="full">Absolute</button><button data-v="fit">Relative</button></div><button class="linkbtn" id="cs-help" aria-haspopup="dialog">What is this?</button></div>
+        <div id="legend-bar"></div>
+      </div>
       <div class="zoomhint">
-        <div class="scalebox" role="group" aria-label="Color scale"><svg width="14" height="30" viewBox="0 0 14 30" aria-hidden="true"><defs><linearGradient id="thg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#154a8c"/><stop offset=".5" stop-color="#eeeeea"/><stop offset="1" stop-color="#b23a1a"/></linearGradient></defs><rect x="4" y="1" width="6" height="21" rx="3" fill="url(#thg)" stroke="#47525e"/><circle cx="7" cy="24.5" r="4.5" fill="#154a8c" stroke="#47525e"/></svg><div class="seg" id="maprange"><button data-v="full" title="Colors run from 0% to 100%"><b>1</b> Full scale</button><button data-v="fit" title="Colors stretch over the values on this map"><b>2</b> Only values</button></div></div>
         <button class="btn" id="zoom-reset">Reset view</button>
+        <a class="btn explore" href="explore.html">Explore associations with other county- and state-level indicators <span aria-hidden="true">→</span></a>
+      </div>
       </div>
     </div>
   </div>
@@ -251,6 +285,33 @@ th { font-size: 0.6875rem; letter-spacing: .07em; text-transform: uppercase; col
 </section>
 
 </main>
+</div><!-- /.screen -->
+
+<section class="support" aria-labelledby="support-h">
+  <div class="box">
+    <h2 id="support-h">Support the Institute for Diversity Science</h2>
+    <p>Research like the Wisconsin Diversity Opinion Maps (WISDOM) is made possible by generous donations. Your gift to the Institute for Diversity Science fuels rigorous, data-driven research on diversity and inclusion.</p>
+    <a class="give" href="https://secure.supportuw.org/give/?id=105195a6-a57c-488c-af39-29520fec9bf0" target="_blank" rel="noopener">Donate<span class="sr-only"> to the Institute for Diversity Science through the University of Wisconsin Foundation (opens in a new tab)</span></a>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="in">
+    <a href="https://ids.wisc.edu/" target="_blank" rel="noopener"><img src="assets/ids-logo-reverse.png" alt="Institute for Diversity Science, University of Wisconsin–Madison (opens in a new tab)" width="546" height="120"></a>
+    <div>
+      <h2>Wisconsin Diversity Opinion Maps</h2>
+      <p>Survey estimates from the <a href="https://ids.wisc.edu/wisdom/" target="_blank" rel="noopener">Institute for Diversity Science</a>. Outside county measures come from the public sources named under each map.</p>
+      <p class="fine">Preview build for review by the WISDOM team. Not yet an official page of the Institute or of UW–Madison.</p>
+    </div>
+  </div>
+</footer>
+
+<dialog class="pop" id="cs-dialog" aria-labelledby="cs-dh">
+  <h2 id="cs-dh">Absolute or relative colors?</h2>
+  <p><b>Absolute</b> uses one fixed scale, from 0% to 100%, so maps of different questions can be compared with each other. For measures that are not percentages, it runs from the lowest to the highest place.</p>
+  <p><b>Relative</b> stretches the colors over only the values on this map, so differences between places are easier to see. The same color can mean different numbers on different maps.</p>
+  <div class="row"><button class="btn" id="cs-close">Close</button></div>
+</dialog>
 
 <div id="tip"></div>
 <div id="copybox"><div class="card"><h3>Copy this data</h3><p class="hint">Your browser blocked the clipboard. Select the text and copy it.</p><textarea id="copytext" readonly></textarea><div><button class="btn" id="copyclose">Close</button></div></div></div>
@@ -511,7 +572,7 @@ function renderMap() {
   // legend
   const back = v => m.log ? Math.pow(10, v) : v, stops = d3.range(0, 1.001, 0.1);
   const ticks = (mid != null ? [lo, mid, hi] : [lo, (lo + hi) / 2, hi]);
-  $('#legend').innerHTML = `<svg width="232" height="34"><defs><linearGradient id="lg">${stops.map(t => `<stop offset="${t * 100}%" stop-color="${sc(lo + (hi - lo) * t)}"/>`).join('')}</linearGradient></defs>
+  $('#legend-bar').innerHTML = `<svg width="232" height="34"><defs><linearGradient id="lg">${stops.map(t => `<stop offset="${t * 100}%" stop-color="${sc(lo + (hi - lo) * t)}"/>`).join('')}</linearGradient></defs>
     <rect x="6" y="0" width="220" height="11" rx="2" fill="url(#lg)"/>${ticks.map((t, j) => `<text x="${6 + 110 * j}" y="27" text-anchor="${['start', 'middle', 'end'][j]}" font-size="11" fill="#47525e">${j === 1 && mid != null ? 'U.S. ' : ''}${fmt(back(t), m, true)}${j === 2 ? (m.unit === '%' || m.unit === '$' || m.unit === '×' ? '' : ' ' + esc(m.unit)) : ''}</text>`).join('')}</svg>
     <span style="display:inline-block;width:10px;height:10px;background:${NODATA};border-radius:2px;vertical-align:-1px"></span> No data`;
   // ranks
@@ -577,6 +638,10 @@ const csvCell = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '"
 function wire() {
   $('#geo').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setGeo(b.dataset.v); render(); } });
   segInit('#mapscale', 'mapScale'); segInit('#maprange', 'mapRange');
+  const dlg = $('#cs-dialog');
+  $('#cs-help').addEventListener('click', () => dlg.showModal());
+  $('#cs-close').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   $('#fsize').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.fontScale = +b.dataset.v; applyFont(); try { localStorage.setItem('wisdom-atlas-text', String(S.fontScale)); } catch (err) {} render(); });
   $('#mapvar').addEventListener('change', e => { S.mapVar = e.target.value; render(); });
   $('#statefilter').addEventListener('change', e => { S.stateFilter = e.target.value; const i = D.state.byAbbr.get(S.stateFilter); MAP.zoomTo(i != null ? D.state.ids[i] : null); render(); });
@@ -607,6 +672,8 @@ function start(saved) {
     D.county = buildGeo(crow, keys); D.state = buildGeo(srow, keys);
     D.state.byAbbr = new Map(D.state.st.map((s, i) => [s, i]));
     if (saved && saved.S) Object.assign(S, saved.S);
+    const want = new URLSearchParams(location.search).get('place');
+    if (want && /^\d{2}(\d{3})?$/.test(want)) { S.geo = want.length === 2 ? 'state' : 'county'; S.sel = want; }
     applyFont();
     $('#loading').remove();
     refreshPickers();
