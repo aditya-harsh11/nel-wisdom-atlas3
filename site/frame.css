@@ -37,6 +37,7 @@ body { display: block; }
 .tabs a .ext { font-size: 0.75em; margin-left: 3px; opacity: .85; }
 .tabbar .sp { flex: 1; }
 .tabbar :focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.tabs a[aria-current]:focus-visible, .tabbar .seg button.on:focus-visible { outline-color: var(--uw-red); }
 .tabbar .seg { border-color: #ffffffb3; background: transparent; }
 .tabbar .seg button { color: #fff; }
 .tabbar .seg button + button { border-left-color: #ffffffb3; }
@@ -69,6 +70,12 @@ dialog.pop p { margin: 0 0 10px; line-height: 1.5; }
 dialog.pop .row { justify-content: flex-end; margin-top: 6px; }
 
 @media (max-width: 1180px) {
+  /* below desktop width the page scrolls instead of fitting one screen */
+  .screen { height: auto; min-height: 0; }
+  .view.on { height: auto; overflow: visible; }
+  .rail, .plate { overflow: visible; }
+  .tabbar { flex-wrap: wrap; padding-bottom: 6px; }
+  .tabbar .tsize { white-space: nowrap; }
   .tabs a { padding: 14px 9px 11px; font-size: 0.875rem; }
 }
 @media (max-width: 760px) {

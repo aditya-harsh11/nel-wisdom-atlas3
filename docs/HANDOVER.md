@@ -12,7 +12,7 @@ The correlation analysis the project was set up for is **built but not on the li
 
 Built by Aditya from Markus Brauer's email of 2026-12-16 ("WISDOM - Logos, tabs, donations") and the meeting with Randy and Alexander the same day. Not pushed or published yet.
 
-- **Look:** a white masthead with the institute's own logo (files sent by Markus, in `site/assets/`), a UW-red bar, Red Hat fonts and a dark footer. It follows UW–Madison's style without copying the university's site code. A small "Preview" label and a footer line say it is not yet an official page.
+- **Look:** a white masthead with the institute's own logo (files sent by Markus, in `site/assets/`), a UW-red bar, Red Hat fonts and a dark footer. It follows UW–Madison's style without copying the university's site code. An "Unofficial preview" label and a footer line say it is not yet an official page. Below 1,180 px wide the page scrolls instead of fitting one screen.
 - **The eight WISDOM tabs** sit in the red bar. Maps is this site. The other seven open the matching tab of ids.wisc.edu/wisdom in a new browser tab (links like `https://ids.wisc.edu/wisdom/?tab=faq#faq`). Feedback stays on the IDS site because it is too elaborate to rebuild.
 - **Donate box** at the bottom of both pages, with the same wording and UW Foundation link as the IDS page.
 - **Color scheme:** "1 Full scale / 2 Only values" is now "Color scheme: Absolute / Relative", in the legend under the map, with a "What is this?" pop-up.

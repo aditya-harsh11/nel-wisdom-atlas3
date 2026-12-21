@@ -205,6 +205,8 @@ th { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: v
 .top .seg button.on { background: var(--ink); color: #fff; }
 .caveat { flex: none; background: #fff8e6; border-bottom: 1px solid #ecd9a6; padding: 8px 20px; font-size: 0.8125rem; color: #3d3523; }
 .caveat a { color: inherit; font-weight: 600; }
+@media (max-width: 1180px) { .scwrap { flex: none; height: min(70vw, 560px); } }
+@media (max-width: 760px) { .top { height: auto; flex-wrap: wrap; padding: 8px 14px 0; } .top .back { width: 100%; } }
 </style>
 <link rel="stylesheet" href="frame.css">
 </head>
@@ -215,7 +217,7 @@ th { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: v
   <a class="logo" href="https://ids.wisc.edu/" target="_blank" rel="noopener"><img src="assets/ids-logo.png" alt="Institute for Diversity Science, University of Wisconsin–Madison (opens in a new tab)" width="546" height="120"></a>
   <div class="title"><b>WISDOM Atlas</b><span>Wisconsin Diversity Opinion Maps</span></div>
   <div class="sp"></div>
-  <span class="preview">Preview</span>
+  <span class="preview">Unofficial preview</span>
 </header>
 <div class="tabbar">
   <nav class="tabs" aria-label="WISDOM sections">
@@ -594,7 +596,7 @@ function segInit(id, key, after) {
   const box = $(id);
   box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; after && after(); render(); });
 }
-function segSync(id, key) { $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S[key])); }
+function segSync(id, key) { $(id).querySelectorAll('button').forEach(b => { const on = b.dataset.v === S[key]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
 
 // ---------------------------------------------------------------- tooltip
 const tip = $('#tip');
@@ -746,7 +748,7 @@ function renderCorrelate() {
   svg.attr('viewBox', `0 0 ${W} ${H}`);
   const adj = S.plot === 'adj' && steps.length > 1 && isFinite(R.r);
   const P = isFinite(R.r) ? R : steps[0].res;
-  if (!P.keep) { svg.append('text').attr('x', W / 2).attr('y', H / 2).attr('text-anchor', 'middle').attr('fill', '#7d858c').text('Not enough places have both measures.'); $('#outliers').innerHTML = ''; renderSelCard(); return; }
+  if (!P.keep) { svg.append('text').attr('x', W / 2).attr('y', H / 2).attr('text-anchor', 'middle').attr('fill', '#5d6670').text('Not enough places have both measures.'); $('#outliers').innerHTML = ''; renderSelCard(); return; }
   const px = adj ? P.rx : P.x0, py = adj ? P.ry : P.y0, n = P.keep.length;
   const pad = e => { const d = (e[1] - e[0]) * 0.04 || 1; return [e[0] - d, e[1] + d]; };
   const xs = d3.scaleLinear().domain(pad(d3.extent(px))).range([M.l, W - M.r]), ys = d3.scaleLinear().domain(pad(d3.extent(py))).range([H - M.b, M.t]);
