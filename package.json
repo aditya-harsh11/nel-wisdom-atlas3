@@ -7,7 +7,7 @@
     "serve": "python3 -m http.server 8000 --directory site",
     "geo": "bash pipeline/build_geo.sh",
     "test": "node tests/check_site.js site",
-    "test:stats": "python3 tests/stats_crosscheck.py"
+    "test:stats": "python3 tests/stats_crosscheck.py site/explore.html"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

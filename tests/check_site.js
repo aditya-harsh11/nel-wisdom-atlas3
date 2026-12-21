@@ -87,6 +87,26 @@ server.listen(0, async () => {
     await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
     await p.screenshot({ path: path.join(out, 'phone.png'), fullPage: true });
 
+    // ---- explore page
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await p.goto(base + '/explore.html');
+    await p.waitForSelector('#scatter circle', { timeout: 40000 }); await p.waitForTimeout(600);
+    await p.screenshot({ path: path.join(out, 'explore.png') });
+    check(await p.evaluate(() => location.hash === '' && document.querySelector('#v-correlate').classList.contains('on')), 'explore page opens on the scatterplot');
+    check(await p.locator('#scatter circle').count() > 3000, 'scatterplot shows more than 3,000 counties by default');
+    check(await p.locator('#scatter .fit').count() === 1, 'scatterplot draws a best-fit line');
+    check(await p.locator('.tabs a').count() === 8 && await p.locator('.support .give').count() === 1, 'explore page has the same tabs and donate box');
+    await p.click('.nav a[data-view="matrix"]'); await p.waitForTimeout(800);
+    check(await p.locator('#matrix rect.cell').count() > 500, 'matrix view draws its cells');
+    await p.click('#matrix rect.cell >> nth=0'); await p.waitForTimeout(800);
+    check(await p.evaluate(() => location.hash === '#correlate'), 'clicking a matrix cell opens that pair in Correlate');
+    const axe2 = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    for (const v of axe2.violations) console.log(`  axe (explore): ${v.id} (${v.impact}) on ${v.nodes.length} elements, e.g. ${v.nodes[0].target.join(' ')}`);
+    check(axe2.violations.length === 0, `explore page WCAG 2.1 AA scan (${axe2.violations.length} rule${axe2.violations.length === 1 ? '' : 's'} failing)`);
+    await p.goto(base + '/index.html?place=55079');
+    await p.waitForSelector('#map path.c'); await p.waitForTimeout(400);
+    check((await p.textContent('#profile .pname')).startsWith('Milwaukee County'), 'a map link with ?place= opens that county');
+
     check(errors.length === 0, `no JavaScript errors${errors.length ? ': ' + errors.join(' / ') : ''}`);
   } catch (e) { check(false, 'test run crashed: ' + e.message); }
   await browser.close(); server.close();
