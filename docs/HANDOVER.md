@@ -8,6 +8,17 @@ The live site is a single map page. It shows any of the 25 WISDOM survey items, 
 
 The correlation analysis the project was set up for is **built but not on the live site**. The first version had a two-measure correlation view and a full correlation matrix. Both were taken off the live site on 2026-12-10 at the study lead's request, which was to keep the map as the main page and put correlations on a separate page. Their code is in [archive/v1-full-atlas-2026-11-24](../archive/v1-full-atlas-2026-11-24/), and the correlation engine itself is still inside `site/index.html` (the `Stats` block), unused.
 
+## Version 3 (branch `wisdom-atlas3`, 2026-12-21, local only)
+
+Built by Aditya from Markus Brauer's email of 2026-12-16 ("WISDOM - Logos, tabs, donations") and the meeting with Randy and Alexander the same day. Not pushed or published yet.
+
+- **Look:** a white masthead with the institute's own logo (files sent by Markus, in `site/assets/`), a UW-red bar, Red Hat fonts and a dark footer. It follows UW–Madison's style without copying the university's site code. A small "Preview" label and a footer line say it is not yet an official page.
+- **The eight WISDOM tabs** sit in the red bar. Maps is this site. The other seven open the matching tab of ids.wisc.edu/wisdom in a new browser tab (links like `https://ids.wisc.edu/wisdom/?tab=faq#faq`). Feedback stays on the IDS site because it is too elaborate to rebuild.
+- **Donate box** at the bottom of both pages, with the same wording and UW Foundation link as the IDS page.
+- **Color scheme:** "1 Full scale / 2 Only values" is now "Color scheme: Absolute / Relative", in the legend under the map, with a "What is this?" pop-up.
+- **Explore associations:** a link in the bottom-right corner of the map opens `site/explore.html`, version 1's Correlate, Matrix and Data and methods views on their own page. It opens on a pair that covers nearly all 3,144 counties (proven diversity programs vs. racialized economic segregation) and starts with a one-line warning that WISDOM values are modeled. A place's "full profile" link opens the map at that place (`index.html?place=<FIPS>`).
+- **Accessibility:** the faint grey labels are darker, so the automated scan passes on both pages.
+
 ## The project's goal
 
 Correlate the WISDOM county estimates with other county-level measures of bias, stigma and discrimination, following the method of published work that does this with Implicit Association Test (IAT) data. The end product is a public website where anyone can explore those correlations. The reference papers Randy supplied:
@@ -44,8 +55,8 @@ The request to copy UW–Madison's site HTML, crest and footer exactly was decli
 
 | Request | Live site | Where to find more |
 | --- | --- | --- |
-| UW–Madison look | Red header only | Needs the institute's web contact (above) |
-| Map as the main page, correlations on a second page | Map only; correlations removed entirely | Version 1 has the views; version 2 has them as a separate page |
+| UW–Madison look | Version 3: IDS logo, UW-red bar, Red Hat fonts, footer | Full university branding still needs the institute's web contact (above) |
+| Map as the main page, correlations on a second page | Version 3: done (`explore.html`, linked from the map) | |
 | Fixed blue-to-red scale plus "customize your own map" | A two-way switch (full scale or fitted). The default "Value" shading is light-to-dark blue, not blue-to-red | Version 2 has the blue-to-red standard scale and the full customize panel |
 | Less busy, friendly for older readers | Simplified side panel and a text size control | Version 2 went further |
 | ADA accessibility | One known automated failure, other gaps | [ACCESSIBILITY.md](ACCESSIBILITY.md) |

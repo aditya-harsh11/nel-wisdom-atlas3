@@ -2,11 +2,13 @@
 
 Target: WCAG 2.1 Level AA, the standard the U.S. Department of Justice adopted for public universities' websites under ADA Title II. Check the current compliance date with UW–Madison's accessibility office before launch.
 
-## Status of the live site (checked 2026-12-16)
+## Status of version 3 (checked 2026-12-21)
 
-An automated scan (axe-core, WCAG 2.0 and 2.1 A and AA rules plus best practices) finds **one failing rule**: grey label text is too faint. Six labels in the left panel ("Show on the map", "Shade by", "Zoom to a state", "Find a place", "Highest", "Lowest") use `--muted: #7d858c` on a near-white background, a contrast of 3.6:1 against the 4.5:1 minimum. The fix is one line in `site/index.html`: change `--muted` to `#5d6670` or darker.
+The deadline for large public universities is April 26, 2027, after the U.S. Department of Justice pushed it back a year in April 2026 ([ADA.gov](https://www.ada.gov/resources/2024-03-08-web-rule/)).
 
-`npm test` checks this along with the rest; it is the only check that currently fails.
+An automated scan (axe-core, WCAG 2.0 and 2.1 A and AA rules) finds **no failing rules** on the map page or the Explore page. The faint grey labels that failed before (`--muted: #7d858c`, 3.6:1) now use `#5d6670`. The "What is this?" pop-up is a native dialog: it traps focus while open and closes with Escape. Tabs that leave the site say "(opens in a new tab)" to screen readers. A "Skip to the map" link is the first stop for keyboard users.
+
+`npm test` runs this scan on both pages.
 
 Also checked and passing: no sideways scrolling at 320 px wide; every button and field in the left panel and header can be reached with the Tab key, in reading order; the text size control works and is remembered.
 

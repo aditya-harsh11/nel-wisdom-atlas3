@@ -19,8 +19,11 @@ It is an unofficial prototype built for Randy Lee and the WISDOM project team. I
 ## What is in this repo
 
 ```
-site/                 The live site. Static files, no build step.
-  index.html          The whole app: styles, markup and JavaScript in one file
+site/                 The site. Static files, no build step.
+  index.html          The map page: styles, markup and JavaScript in one file
+  explore.html        "Explore associations": scatterplot, correlation matrix, data and methods
+  frame.css           Shared header, WISDOM tabs, donate box and footer for both pages
+  assets/             Institute for Diversity Science logos (from the institute)
   counties.csv        3,144 counties x 63 measures (25 WISDOM items + 38 outside measures)
   states.csv          51 states (incl. DC) x the same 63 measures
   catalog.json        Labels, units, groups, survey wording and sources for every measure
@@ -66,7 +69,7 @@ npm test              # site checks; screenshots land in tests/out/
 npm run test:stats    # correlation code vs. Python, should report differences around 1e-15
 ```
 
-`npm test` currently fails one check on purpose: the automated scan finds grey label text that is too faint (see [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md)). Every other check passes.
+`npm test` checks both pages, including an automated WCAG 2.1 AA scan of each. All checks pass on the `wisdom-atlas3` branch.
 
 ## Hosting
 
@@ -80,4 +83,4 @@ The page tells search engines not to index it (`<meta name="robots" content="noi
 
 ## Libraries
 
-Loaded from CDNs at run time: [D3](https://d3js.org) 7.9.0 and [topojson-client](https://github.com/topojson/topojson-client) 3.0.2 from cdnjs, and the Bricolage Grotesque and Public Sans fonts from Google Fonts. Nothing else.
+Loaded from CDNs at run time: [D3](https://d3js.org) 7.9.0 and [topojson-client](https://github.com/topojson/topojson-client) 3.0.2 from cdnjs, and the Red Hat Display and Red Hat Text fonts (the fonts UW–Madison uses) from Google Fonts. Nothing else.
