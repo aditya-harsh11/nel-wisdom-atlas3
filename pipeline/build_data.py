@@ -105,7 +105,7 @@ def acs(table):
     return d
 
 a = pd.concat([acs(t) for t in ["b01003", "b15003", "b19013", "b17001", "b03002", "b05002",
-                                 "b19083", "b19001", "b19001h", "b19001b"]], axis=1)
+                                 "b19083", "b19001", "b19001h", "b19001b", "b01002", "b25003"]], axis=1)
 a = a.reindex(base.index)
 counts = pd.DataFrame(index=base.index)
 counts["pop"] = a["B01003_E001"]
@@ -125,6 +125,8 @@ counts["hh_w_hi"] = a[[f"B19001H_E{i:03d}" for i in (14, 15, 16, 17)]].sum(axis=
 counts["hh_b_lo"] = a[[f"B19001B_E{i:03d}" for i in (2, 3, 4, 5)]].sum(axis=1, min_count=4)
 counts["medinc_x_pop"] = a["B19013_E001"] * counts["pop"]
 counts["gini_x_pop"] = a["B19083_E001"] * counts["pop"]
+counts["age_x_pop"] = a["B01002_E001"] * counts["pop"]
+counts["tenure_den"] = a["B25003_E001"]; counts["owner"] = a["B25003_E002"]
 
 def acs_measures(c):
     """Same formulas for a county row or a state sum of counts."""
@@ -144,6 +146,8 @@ def acs_measures(c):
     m["gini"] = c["gini_x_pop"] / c["pop"]
     m["ice_race_income"] = (c["hh_w_hi"] - c["hh_b_lo"]) / c["hh"]
     m["ice_income"] = (c["hh_hi"] - c["hh_lo"]) / c["hh"]
+    m["med_age"] = c["age_x_pop"] / c["pop"]
+    m["owner_occ"] = 100 * c["owner"] / c["tenure_den"]
     return m
 
 county = acs_measures(counts)
@@ -181,6 +185,14 @@ CHR = {
  "turnout": 100 * cv("v177_rawvalue"),
  "pay_gap": cv("v151_rawvalue"),
  "homicide": cv("v015_rawvalue"),
+ "unemployment": 100 * cv("v023_rawvalue"),
+ "broadband": 100 * cv("v166_rawvalue"),
+ "suicide": cv("v161_rawvalue"),
+ "overdose": cv("v138_rawvalue"),
+ "firearm_deaths": cv("v148_rawvalue"),
+ "food_insecure": 100 * cv("v139_rawvalue"),
+ "mental_distress": 100 * cv("v145_rawvalue"),
+ "air_pm25": cv("v125_rawvalue"),
 }
 chr_state_fips = {f"{int(k):02d}000": f"{int(k):02d}" for k in state.index}
 for k, s in CHR.items():
@@ -251,8 +263,49 @@ county["police_black_disp"] = disp
 police_meta = dict(total=int(len(wp)), located=int(len(wp_located)),
                    counties_with_disp=int(disp.notna().sum()))
 
+# ---------------------------------------------------------------- CDC/ATSDR Social Vulnerability Index 2022
+svi = pd.read_csv(f"{RAW}/svi2022.csv", dtype={"FIPS": str})
+svi = svi.set_index(svi["FIPS"].str.zfill(5))
+SVI = {"svi": "RPL_THEMES", "svi_ses": "RPL_THEME1", "svi_household": "RPL_THEME2", "svi_housing": "RPL_THEME4"}
+for k, col in SVI.items():
+    v = pd.to_numeric(svi[col], errors="coerce")
+    county[k] = (100 * v.where(v >= 0)).reindex(base.index)   # -999 marks missing
+
+# ---------------------------------------------------------------- FEMA National Risk Index
+import glob
+nri_rows = []
+for f in sorted(glob.glob(f"{RAW}/nri_*.json")):
+    nri_rows += [x["attributes"] for x in json.load(open(f))["features"]]
+nri = pd.DataFrame(nri_rows).drop_duplicates("STCOFIPS").set_index("STCOFIPS")
+nri_version = str(nri["NRI_VER"].dropna().iloc[0])
+NRI = {"nri_risk": "RISK_SCORE", "nri_resilience": "RESL_SCORE", "heat_risk": "HWAV_RISKS",
+       "wildfire_risk": "WFIR_RISKS", "flood_risk": "IFLD_RISKS"}
+for k, col in NRI.items():
+    county[k] = pd.to_numeric(nri[col], errors="coerce").reindex(base.index)
+
+# ---------------------------------------------------------------- Vera Institute Incarceration Trends, 2019
+# 2019 is the last year before COVID-era releases and has the widest coverage (prison data stops after 2019).
+vr = pd.read_csv(f"{RAW}/vera.csv", low_memory=False)
+vr = vr[vr["year"] == 2019].copy()
+vr["fips"] = vr["county_fips"].map(lambda v: f"{int(v):05d}")
+vr = vr.set_index("fips")
+VCOLS = ["total_jail_pop", "total_pop_15to64", "black_jail_pop", "black_pop_15to64",
+         "white_jail_pop", "white_pop_15to64", "total_prison_pop"]
+vc = vr[VCOLS].apply(pd.to_numeric, errors="coerce").reindex(base.index)
+def jail_measures(c):
+    m = pd.DataFrame(index=c.index)
+    m["jail_rate"] = 1e5 * c["total_jail_pop"] / c["total_pop_15to64"]
+    ok = (c["black_pop_15to64"] >= 1000) & (c["white_pop_15to64"] >= 1000) & (c["white_jail_pop"] > 0)
+    m["jail_ratio_bw"] = ((c["black_jail_pop"] / c["black_pop_15to64"]) /
+                          (c["white_jail_pop"] / c["white_pop_15to64"])).where(ok)
+    m["prison_rate"] = 1e5 * c["total_prison_pop"] / c["total_pop_15to64"]
+    return m
+jm = jail_measures(vc)
+for k in jm.columns:
+    county[k] = jm[k]
+
 # ---------------------------------------------------------------- state values for county-only sources
-W_ONLY = list(SC.keys()) + ["mobility", "mobility_gap_bw", "police_rate", "police_black_disp"]
+W_ONLY = list(SC.keys()) + ["mobility", "mobility_gap_bw", "police_rate", "police_black_disp"] + list(SVI) + list(NRI)
 for k in W_ONLY:
     v, w = county[k], county["pop"]
     ok = v.notna() & w.notna()
@@ -264,6 +317,21 @@ st_tot = tot.groupby(sfips_of).sum()
 state["police_rate"] = 1e6 * st_tot / state["pop"] / n_years
 st_known = known.groupby(sfips_of).sum(); st_black = black.groupby(sfips_of).sum()
 state["police_black_disp"] = 100 * st_black / st_known.where(st_known >= 10) - state["pct_black"]
+# jail and prison measures from summed counts, over counties that report (unified-jail states have none)
+vc_st = vc.dropna(subset=["total_pop_15to64"]).groupby(sfips_of).sum(min_count=1)
+for col in ["total_jail_pop", "black_jail_pop", "white_jail_pop", "total_prison_pop"]:
+    has = vc[col].notna()
+    vc_st[col] = vc.loc[has, col].groupby(sfips_of[has]).sum()
+    pop_col = {"total_jail_pop": "total_pop_15to64", "total_prison_pop": "total_pop_15to64",
+               "black_jail_pop": "black_pop_15to64", "white_jail_pop": "white_pop_15to64"}[col]
+    vc_st[col + "_den"] = vc.loc[has, pop_col].groupby(sfips_of[has]).sum()
+js = pd.DataFrame(index=state.index)
+js["jail_rate"] = 1e5 * vc_st["total_jail_pop"] / vc_st["total_jail_pop_den"]
+js["jail_ratio_bw"] = ((vc_st["black_jail_pop"] / vc_st["black_jail_pop_den"]) /
+                       (vc_st["white_jail_pop"] / vc_st["white_jail_pop_den"])).where(vc_st["black_jail_pop_den"] >= 1000)
+js["prison_rate"] = 1e5 * vc_st["total_prison_pop"] / vc_st["total_prison_pop_den"]
+for k in js.columns:
+    state[k] = js[k].reindex(state.index)
 
 county = pd.concat([wc.reindex(base.index), county], axis=1)
 state = pd.concat([ws.reindex(state.index), state], axis=1)
@@ -281,7 +349,9 @@ GROUPS = [
  dict(id="health", kind="outside", label="Health"),
  dict(id="social", kind="outside", label="Social capital"),
  dict(id="mobility", kind="outside", label="Economic mobility"),
- dict(id="policing", kind="outside", label="Policing"),
+ dict(id="policing", kind="outside", label="Policing and incarceration"),
+ dict(id="vulnerability", kind="outside", label="Social vulnerability"),
+ dict(id="climate", kind="outside", label="Climate and natural hazards"),
 ]
 SOURCES = {
  "wisdom": dict(name="Wisconsin Diversity Opinion Maps (WISDOM)", org="Institute for Diversity Science, UW–Madison",
@@ -301,6 +371,13 @@ SOURCES = {
  "wapo": dict(name="Fatal Force database", org="The Washington Post", vintage="2015–2024",
               url="https://github.com/washingtonpost/data-police-shootings",
               note="Fatal police shootings, placed in counties by their coordinates."),
+ "svi": dict(name="Social Vulnerability Index", org="CDC/ATSDR", vintage="2022 (built from ACS 2018–2022)",
+             url="https://www.atsdr.cdc.gov/place-health/php/svi/", note="Percentile ranks among all counties. State values are population-weighted county averages."),
+ "nri": dict(name="National Risk Index", org="FEMA", vintage=nri_version,
+             url="https://hazards.fema.gov/nri/", note="Scores are percentiles among all counties. Read from FEMA's public map layer. State values are population-weighted county averages."),
+ "vera": dict(name="Incarceration Trends", org="Vera Institute of Justice", vintage="2019",
+              url="https://github.com/vera-institute/incarceration-trends",
+              note="Jail and prison populations per 100,000 residents aged 15–64. Uses pre-2022 county lines, so Connecticut has no value; states with unified jail systems report no county jails."),
 }
 def V(key, label, group, unit, dec, src, desc, **kw):
     d = dict(key=key, label=label, group=group, unit=unit, dec=dec, src=src, desc=desc); d.update(kw); return d
@@ -350,6 +427,28 @@ VARS += [
  V("police_rate", "Fatal police shootings", "policing", "per 1M/yr", 2, "wapo", "People shot and killed by police per million residents per year, 2015–2024."),
  V("police_black_disp", "Black over-representation in police shootings", "policing", "pts", 1, "wapo",
    "Black share of people shot and killed by police minus the Black share of residents. Shown where at least 10 deaths have a known race. The outcome family in Hehman et al. (2018)."),
+ V("med_age", "Median age", "context", "yrs", 1, "acs", "Median age of residents. State values are population-weighted county medians."),
+ V("owner_occ", "Homeownership", "context", "%", 1, "acs", "Share of occupied homes lived in by their owner."),
+ V("unemployment", "Unemployment rate", "context", "%", 1, "chr", "Share of the labor force aged 16 and older that is unemployed."),
+ V("broadband", "Broadband access", "context", "%", 1, "chr", "Share of households with a broadband internet connection."),
+ V("suicide", "Suicide rate", "health", "per 100k", 1, "chr", "Age-adjusted deaths by suicide per 100,000 residents."),
+ V("overdose", "Drug overdose deaths", "health", "per 100k", 1, "chr", "Drug overdose deaths per 100,000 residents."),
+ V("firearm_deaths", "Firearm deaths", "health", "per 100k", 1, "chr", "Deaths by firearms, including homicides, suicides and accidents, per 100,000 residents."),
+ V("food_insecure", "Food insecurity", "health", "%", 1, "chr", "Share of residents without reliable access to enough food."),
+ V("mental_distress", "Frequent mental distress", "health", "%", 1, "chr", "Share of adults reporting 14 or more mentally unhealthy days a month."),
+ V("jail_rate", "Jail population", "policing", "per 100k", 0, "vera", "People held in local jails per 100,000 residents aged 15–64, 2019."),
+ V("jail_ratio_bw", "Black-to-White jail rate ratio", "policing", "×", 2, "vera", "Black jail rate divided by the White jail rate, 2019. Shown where both groups have at least 1,000 residents aged 15–64."),
+ V("prison_rate", "Prison population", "policing", "per 100k", 0, "vera", "People from the county held in state prison per 100,000 residents aged 15–64, 2019."),
+ V("svi", "Social Vulnerability Index", "vulnerability", "pctile", 1, "svi", "Overall CDC vulnerability ranking from 16 Census measures. 100 is the most vulnerable county."),
+ V("svi_ses", "Socioeconomic vulnerability", "vulnerability", "pctile", 1, "svi", "SVI theme for poverty, unemployment, housing cost, education and health insurance."),
+ V("svi_household", "Household vulnerability", "vulnerability", "pctile", 1, "svi", "SVI theme for age, disability, single-parent homes and limited English."),
+ V("svi_housing", "Housing and transportation vulnerability", "vulnerability", "pctile", 1, "svi", "SVI theme for multi-unit and mobile homes, crowding, no vehicle and group quarters."),
+ V("nri_resilience", "Community resilience", "vulnerability", "pctile", 1, "nri", "FEMA's rating of a community's ability to prepare for and recover from hazards. 100 is the most resilient."),
+ V("nri_risk", "Natural hazard risk", "climate", "pctile", 1, "nri", "FEMA's overall risk score across 18 natural hazards, combining expected losses, vulnerability and resilience."),
+ V("heat_risk", "Heat wave risk", "climate", "pctile", 1, "nri", "FEMA's risk score for heat waves."),
+ V("wildfire_risk", "Wildfire risk", "climate", "pctile", 1, "nri", "FEMA's risk score for wildfires."),
+ V("flood_risk", "Inland flooding risk", "climate", "pctile", 1, "nri", "FEMA's risk score for river and inland flooding."),
+ V("air_pm25", "Air pollution (fine particles)", "climate", "µg/m³", 1, "chr", "Average daily density of fine particulate matter (PM2.5)."),
 ]
 var_keys = [v["key"] for v in VARS]
 for v in VARS:

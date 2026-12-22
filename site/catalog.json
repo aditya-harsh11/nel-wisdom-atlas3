@@ -1,5 +1,5 @@
 {
- "built": "2026-11-25",
+ "built": "2026-12-23",
  "r2": {
   "min": 0.487,
   "median": 0.939,
@@ -64,7 +64,17 @@
   {
    "id": "policing",
    "kind": "outside",
-   "label": "Policing"
+   "label": "Policing and incarceration"
+  },
+  {
+   "id": "vulnerability",
+   "kind": "outside",
+   "label": "Social vulnerability"
+  },
+  {
+   "id": "climate",
+   "kind": "outside",
+   "label": "Climate and natural hazards"
   }
  ],
  "sources": {
@@ -116,6 +126,27 @@
    "vintage": "2015\u20132024",
    "url": "https://github.com/washingtonpost/data-police-shootings",
    "note": "Fatal police shootings, placed in counties by their coordinates."
+  },
+  "svi": {
+   "name": "Social Vulnerability Index",
+   "org": "CDC/ATSDR",
+   "vintage": "2022 (built from ACS 2018\u20132022)",
+   "url": "https://www.atsdr.cdc.gov/place-health/php/svi/",
+   "note": "Percentile ranks among all counties. State values are population-weighted county averages."
+  },
+  "nri": {
+   "name": "National Risk Index",
+   "org": "FEMA",
+   "vintage": "December 2025",
+   "url": "https://hazards.fema.gov/nri/",
+   "note": "Scores are percentiles among all counties. Read from FEMA's public map layer. State values are population-weighted county averages."
+  },
+  "vera": {
+   "name": "Incarceration Trends",
+   "org": "Vera Institute of Justice",
+   "vintage": "2019",
+   "url": "https://github.com/vera-institute/incarceration-trends",
+   "note": "Jail and prison populations per 100,000 residents aged 15\u201364. Uses pre-2022 county lines, so Connecticut has no value; states with unified jail systems report no county jails."
   }
  },
  "vars": [
@@ -799,6 +830,226 @@
    "src": "wapo",
    "desc": "Black share of people shot and killed by police minus the Black share of residents. Shown where at least 10 deaths have a known race. The outcome family in Hehman et al. (2018).",
    "n": 177
+  },
+  {
+   "key": "med_age",
+   "label": "Median age",
+   "group": "context",
+   "unit": "yrs",
+   "dec": 1,
+   "src": "acs",
+   "desc": "Median age of residents. State values are population-weighted county medians.",
+   "n": 3144
+  },
+  {
+   "key": "owner_occ",
+   "label": "Homeownership",
+   "group": "context",
+   "unit": "%",
+   "dec": 1,
+   "src": "acs",
+   "desc": "Share of occupied homes lived in by their owner.",
+   "n": 3144
+  },
+  {
+   "key": "unemployment",
+   "label": "Unemployment rate",
+   "group": "context",
+   "unit": "%",
+   "dec": 1,
+   "src": "chr",
+   "desc": "Share of the labor force aged 16 and older that is unemployed.",
+   "n": 3134
+  },
+  {
+   "key": "broadband",
+   "label": "Broadband access",
+   "group": "context",
+   "unit": "%",
+   "dec": 1,
+   "src": "chr",
+   "desc": "Share of households with a broadband internet connection.",
+   "n": 3144
+  },
+  {
+   "key": "suicide",
+   "label": "Suicide rate",
+   "group": "health",
+   "unit": "per 100k",
+   "dec": 1,
+   "src": "chr",
+   "desc": "Age-adjusted deaths by suicide per 100,000 residents.",
+   "n": 2440
+  },
+  {
+   "key": "overdose",
+   "label": "Drug overdose deaths",
+   "group": "health",
+   "unit": "per 100k",
+   "dec": 1,
+   "src": "chr",
+   "desc": "Drug overdose deaths per 100,000 residents.",
+   "n": 2010
+  },
+  {
+   "key": "firearm_deaths",
+   "label": "Firearm deaths",
+   "group": "health",
+   "unit": "per 100k",
+   "dec": 1,
+   "src": "chr",
+   "desc": "Deaths by firearms, including homicides, suicides and accidents, per 100,000 residents.",
+   "n": 2306
+  },
+  {
+   "key": "food_insecure",
+   "label": "Food insecurity",
+   "group": "health",
+   "unit": "%",
+   "dec": 1,
+   "src": "chr",
+   "desc": "Share of residents without reliable access to enough food.",
+   "n": 3144
+  },
+  {
+   "key": "mental_distress",
+   "label": "Frequent mental distress",
+   "group": "health",
+   "unit": "%",
+   "dec": 1,
+   "src": "chr",
+   "desc": "Share of adults reporting 14 or more mentally unhealthy days a month.",
+   "n": 3144
+  },
+  {
+   "key": "jail_rate",
+   "label": "Jail population",
+   "group": "policing",
+   "unit": "per 100k",
+   "dec": 0,
+   "src": "vera",
+   "desc": "People held in local jails per 100,000 residents aged 15\u201364, 2019.",
+   "n": 2902
+  },
+  {
+   "key": "jail_ratio_bw",
+   "label": "Black-to-White jail rate ratio",
+   "group": "policing",
+   "unit": "\u00d7",
+   "dec": 2,
+   "src": "vera",
+   "desc": "Black jail rate divided by the White jail rate, 2019. Shown where both groups have at least 1,000 residents aged 15\u201364.",
+   "n": 1248
+  },
+  {
+   "key": "prison_rate",
+   "label": "Prison population",
+   "group": "policing",
+   "unit": "per 100k",
+   "dec": 0,
+   "src": "vera",
+   "desc": "People from the county held in state prison per 100,000 residents aged 15\u201364, 2019.",
+   "n": 2593
+  },
+  {
+   "key": "svi",
+   "label": "Social Vulnerability Index",
+   "group": "vulnerability",
+   "unit": "pctile",
+   "dec": 1,
+   "src": "svi",
+   "desc": "Overall CDC vulnerability ranking from 16 Census measures. 100 is the most vulnerable county.",
+   "n": 3144
+  },
+  {
+   "key": "svi_ses",
+   "label": "Socioeconomic vulnerability",
+   "group": "vulnerability",
+   "unit": "pctile",
+   "dec": 1,
+   "src": "svi",
+   "desc": "SVI theme for poverty, unemployment, housing cost, education and health insurance.",
+   "n": 3144
+  },
+  {
+   "key": "svi_household",
+   "label": "Household vulnerability",
+   "group": "vulnerability",
+   "unit": "pctile",
+   "dec": 1,
+   "src": "svi",
+   "desc": "SVI theme for age, disability, single-parent homes and limited English.",
+   "n": 3144
+  },
+  {
+   "key": "svi_housing",
+   "label": "Housing and transportation vulnerability",
+   "group": "vulnerability",
+   "unit": "pctile",
+   "dec": 1,
+   "src": "svi",
+   "desc": "SVI theme for multi-unit and mobile homes, crowding, no vehicle and group quarters.",
+   "n": 3144
+  },
+  {
+   "key": "nri_resilience",
+   "label": "Community resilience",
+   "group": "vulnerability",
+   "unit": "pctile",
+   "dec": 1,
+   "src": "nri",
+   "desc": "FEMA's rating of a community's ability to prepare for and recover from hazards. 100 is the most resilient.",
+   "n": 3144
+  },
+  {
+   "key": "nri_risk",
+   "label": "Natural hazard risk",
+   "group": "climate",
+   "unit": "pctile",
+   "dec": 1,
+   "src": "nri",
+   "desc": "FEMA's overall risk score across 18 natural hazards, combining expected losses, vulnerability and resilience.",
+   "n": 3144
+  },
+  {
+   "key": "heat_risk",
+   "label": "Heat wave risk",
+   "group": "climate",
+   "unit": "pctile",
+   "dec": 1,
+   "src": "nri",
+   "desc": "FEMA's risk score for heat waves.",
+   "n": 3114
+  },
+  {
+   "key": "wildfire_risk",
+   "label": "Wildfire risk",
+   "group": "climate",
+   "unit": "pctile",
+   "dec": 1,
+   "src": "nri",
+   "desc": "FEMA's risk score for wildfires.",
+   "n": 3144
+  },
+  {
+   "key": "flood_risk",
+   "label": "Inland flooding risk",
+   "group": "climate",
+   "unit": "pctile",
+   "dec": 1,
+   "src": "nri",
+   "desc": "FEMA's risk score for river and inland flooding.",
+   "n": 3144
+  },
+  {
+   "key": "air_pm25",
+   "label": "Air pollution (fine particles)",
+   "group": "climate",
+   "unit": "\u00b5g/m\u00b3",
+   "dec": 1,
+   "src": "chr",
+   "desc": "Average daily density of fine particulate matter (PM2.5).",
+   "n": 3059
   }
  ],
  "controls": [
