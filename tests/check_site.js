@@ -74,6 +74,12 @@ server.listen(0, async () => {
     check((await p.textContent('#results button >> nth=0')).includes('City'), 'search finds cities');
     await p.press('#search', 'Enter'); await p.waitForTimeout(300);
     check((await p.textContent('#profile .pname')).startsWith('Alameda County') && (await p.textContent('#profile .cityline')).includes('Berkeley'), 'a city opens its county, with a note naming the city');
+    for (const [q, want] of [['Berkeley, California', 'Berkeley, CA'], ['indianapolis', 'Indianapolis, IN'], ['washington, dc', 'Washington, DC'], ['st louis', 'St. Louis, MO'], ['AK-AL', "Alaska's at-large"]]) {
+      await p.fill('#search', q); await p.waitForTimeout(400);
+      check((await p.textContent('#results button >> nth=0')).startsWith(want), `search "${q}" finds ${want}`);
+    }
+    await p.fill('#search', 'new york, ny'); await p.press('#search', 'Enter'); await p.waitForTimeout(400);
+    check((await p.textContent('#profile .cityline')).includes('partly in Kings County'), 'New York City is "partly", not "mostly", in Kings County');
     await p.fill('#search', 'WI-2'); await p.waitForTimeout(400);
     await p.press('#search', 'Enter'); await p.waitForTimeout(1200);
     const dist = await p.evaluate(() => ({ h: document.querySelector('#dist-h')?.textContent, rows: document.querySelectorAll('#district tbody tr').length,
@@ -83,6 +89,13 @@ server.listen(0, async () => {
     await p.click('#district button[data-c="55105"]'); await p.waitForTimeout(300);
     check((await p.textContent('#profile .pname')).startsWith('Rock County'), 'clicking a county in the district list selects it');
     await p.click('#dist-clear'); await p.waitForTimeout(300);
+    await p.fill('#search', 'WI-2'); await p.press('#search', 'Enter'); await p.waitForTimeout(1200);
+    await p.fill('#search', 'cook county, il'); await p.press('#search', 'Enter'); await p.waitForTimeout(500);
+    check(await p.locator('#district').isHidden() && await p.locator('#map path.c.out').count() === 0 && (await p.inputValue('#statefilter')) === 'IL', 'picking a county outside the district clears it and zooms to that state');
+    check(await p.evaluate(() => document.activeElement.id === 'search'), 'focus returns to the search box after a pick');
+    await p.fill('#search', 'ohio'); await p.press('#search', 'Enter'); await p.waitForTimeout(400);
+    check((await p.textContent('#profile .pname')).endsWith(', OH'), 'picking a state shows one of its counties');
+    await p.selectOption('#statefilter', ''); await p.waitForTimeout(200);
     check(await p.locator('#map path.c.out').count() === 0 && await p.locator('#district').isHidden(), 'Clear district restores the map');
 
     await p.click('#geo button[data-v="state"]'); await p.waitForTimeout(300);

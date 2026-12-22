@@ -27,9 +27,11 @@ rows = []
 for f in sorted(glob.glob(f"{raw}/wisdom_*.json"), key=lambda p: int(p.rsplit("_", 1)[1].split(".")[0])):
     rows += [x["attributes"] for x in json.load(open(f))["features"]]
 if not any(r["Geography"] == "National" for r in rows):
-    # The layer dropped its national row on 2026-12-17 (county and state values are unchanged), so use the snapshot.
-    rows = json.load(open("data/snapshots/wisdom_rows_2026-11-24.json"))
-    print("  live layer has no national row: using data/snapshots/wisdom_rows_2026-11-24.json")
+    # The layer dropped its national row on 2026-12-17 (county and state values were unchanged), so the national
+    # row alone is taken from the snapshot. Check docs/DATA.md before trusting it if county values have moved since.
+    snap = json.load(open("data/snapshots/wisdom_rows_2026-11-24.json"))
+    rows += [r for r in snap if r["Geography"] == "National"]
+    print("  live layer has no national row: added it from data/snapshots/wisdom_rows_2026-11-24.json")
 json.dump(rows, open(f"{raw}/wisdom_rows.json", "w"))
 print(f"  wisdom_rows.json ({len(rows)} rows)")
 EOF

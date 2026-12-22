@@ -928,7 +928,7 @@
    "unit": "per 100k",
    "dec": 0,
    "src": "vera",
-   "desc": "People held in local jails per 100,000 residents aged 15\u201364, 2019.",
+   "desc": "People held in local jails per 100,000 residents aged 15\u201364, 2019. Very high rates usually mean a small county whose jail holds people from elsewhere.",
    "n": 2902
   },
   {
@@ -948,7 +948,7 @@
    "unit": "per 100k",
    "dec": 0,
    "src": "vera",
-   "desc": "People from the county held in state prison per 100,000 residents aged 15\u201364, 2019.",
+   "desc": "People from the county held in state prison per 100,000 residents aged 15\u201364, 2019. Small counties can show extreme rates.",
    "n": 2593
   },
   {

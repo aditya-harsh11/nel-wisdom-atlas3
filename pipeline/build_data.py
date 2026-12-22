@@ -327,8 +327,11 @@ for col in ["total_jail_pop", "black_jail_pop", "white_jail_pop", "total_prison_
     vc_st[col + "_den"] = vc.loc[has, pop_col].groupby(sfips_of[has]).sum()
 js = pd.DataFrame(index=state.index)
 js["jail_rate"] = 1e5 * vc_st["total_jail_pop"] / vc_st["total_jail_pop_den"]
-js["jail_ratio_bw"] = ((vc_st["black_jail_pop"] / vc_st["black_jail_pop_den"]) /
-                       (vc_st["white_jail_pop"] / vc_st["white_jail_pop_den"])).where(vc_st["black_jail_pop_den"] >= 1000)
+# the ratio uses one set of counties: those reporting both Black and White jail counts
+both = vc[["black_jail_pop", "white_jail_pop"]].notna().all(axis=1)
+bw = vc[both].groupby(sfips_of[both])[["black_jail_pop", "black_pop_15to64", "white_jail_pop", "white_pop_15to64"]].sum()
+js["jail_ratio_bw"] = ((bw["black_jail_pop"] / bw["black_pop_15to64"]) /
+                       (bw["white_jail_pop"] / bw["white_pop_15to64"])).where(bw["black_pop_15to64"] >= 1000)
 js["prison_rate"] = 1e5 * vc_st["total_prison_pop"] / vc_st["total_prison_pop_den"]
 for k in js.columns:
     state[k] = js[k].reindex(state.index)
@@ -436,9 +439,9 @@ VARS += [
  V("firearm_deaths", "Firearm deaths", "health", "per 100k", 1, "chr", "Deaths by firearms, including homicides, suicides and accidents, per 100,000 residents."),
  V("food_insecure", "Food insecurity", "health", "%", 1, "chr", "Share of residents without reliable access to enough food."),
  V("mental_distress", "Frequent mental distress", "health", "%", 1, "chr", "Share of adults reporting 14 or more mentally unhealthy days a month."),
- V("jail_rate", "Jail population", "policing", "per 100k", 0, "vera", "People held in local jails per 100,000 residents aged 15–64, 2019."),
+ V("jail_rate", "Jail population", "policing", "per 100k", 0, "vera", "People held in local jails per 100,000 residents aged 15–64, 2019. Very high rates usually mean a small county whose jail holds people from elsewhere."),
  V("jail_ratio_bw", "Black-to-White jail rate ratio", "policing", "×", 2, "vera", "Black jail rate divided by the White jail rate, 2019. Shown where both groups have at least 1,000 residents aged 15–64."),
- V("prison_rate", "Prison population", "policing", "per 100k", 0, "vera", "People from the county held in state prison per 100,000 residents aged 15–64, 2019."),
+ V("prison_rate", "Prison population", "policing", "per 100k", 0, "vera", "People from the county held in state prison per 100,000 residents aged 15–64, 2019. Small counties can show extreme rates."),
  V("svi", "Social Vulnerability Index", "vulnerability", "pctile", 1, "svi", "Overall CDC vulnerability ranking from 16 Census measures. 100 is the most vulnerable county."),
  V("svi_ses", "Socioeconomic vulnerability", "vulnerability", "pctile", 1, "svi", "SVI theme for poverty, unemployment, housing cost, education and health insurance."),
  V("svi_household", "Household vulnerability", "vulnerability", "pctile", 1, "svi", "SVI theme for age, disability, single-parent homes and limited English."),

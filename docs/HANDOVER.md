@@ -16,7 +16,7 @@ Built by Aditya from Markus Brauer's email of 2026-12-16 ("WISDOM - Logos, tabs,
 - **The eight WISDOM tabs** sit in the red bar. Maps is this site. The other seven open the matching tab of ids.wisc.edu/wisdom in a new browser tab (links like `https://ids.wisc.edu/wisdom/?tab=faq#faq`). Feedback stays on the IDS site because it is too elaborate to rebuild.
 - **Donate box** at the bottom of both pages, with the same wording and UW Foundation link as the IDS page.
 - **Color scheme:** "1 Full scale / 2 Only values" is now "Color scheme: Absolute / Relative", in the legend under the map, with a "What is this?" pop-up.
-- **Explore associations:** a link in the bottom-right corner of the map opens `site/explore.html`, version 1's Correlate, Matrix and Data and methods views on their own page. It opens on a pair that covers nearly all 3,144 counties (proven diversity programs vs. racialized economic segregation) and starts with a one-line warning that WISDOM values are modeled. A place's "full profile" link opens the map at that place (`index.html?place=<FIPS>`).
+- **Explore associations:** a link (since the second round, a red button in the side panel) opens `site/explore.html`, version 1's Correlate, Matrix and Data and methods views on their own page. It opens on a pair that covers nearly all 3,144 counties (proven diversity programs vs. racialized economic segregation) and started with a one-line warning that WISDOM values are modeled (removed in the second round). A place's "full profile" link opens the map at that place (`index.html?place=<FIPS>`).
 - **Accessibility:** the faint grey labels are darker, so the automated scan passes on both pages.
 
 ## Version 3, second round (2026-12-22 meeting with Randy, local only)
@@ -84,7 +84,7 @@ The request to copy UW–Madison's site HTML, crest and footer exactly was decli
 
 ## How the live page works
 
-Everything is in `site/index.html`, about 620 lines. The parts, in order:
+Everything is in `site/index.html`, about 830 lines. The parts, in order:
 
 | Part | Where | What it does |
 | --- | --- | --- |

@@ -18,7 +18,9 @@ st_of = {f[:2]: s for f, s in zip(counties["fips"], counties["st"])}
 # ---------------------------------------------------------------- cities (Census city and town population estimates, 2024)
 e = pd.read_csv(f"{RAW}/sub_est2024.csv", dtype=str, encoding="latin-1")
 e["pop"] = pd.to_numeric(e["POPESTIMATE2024"], errors="coerce")
-e = e[e["FUNCSTAT"].isin(["A", "B", "C"]) & (e["STATE"].astype(int) <= 56)]
+# A, B, C are active places. F marks the "(balance)" part of a merged city-county (Indianapolis, Nashville,
+# Louisville, Augusta, Athens, Butte) and N is Washington, DC: both are what people search for.
+e = e[e["FUNCSTAT"].isin(["A", "B", "C", "F", "N"]) & (e["STATE"].astype(int) <= 56)]
 place_key = e["STATE"] + e["PLACE"]
 totals = e[e["SUMLEV"] == "162"].set_index(place_key[e["SUMLEV"] == "162"])
 parts = e[e["SUMLEV"] == "157"].assign(key=place_key, fips=e["STATE"] + e["COUNTY"])
@@ -39,19 +41,27 @@ for key, grp in parts.groupby("key"):
     t = totals.loc[key]
     grp = grp.sort_values("pop", ascending=False)
     cs = grp["fips"].tolist()
-    rows.append([clean(t["NAME"]), st_of[key[:2]], cs[0], int(t["pop"]) if pd.notna(t["pop"]) else 0, cs[1:]])
-    rows[-1].append(re.sub(r"\s+\(balance\)$", "", t["NAME"]))
+    tot = grp["pop"].sum()
+    main_share = round(float(grp["pop"].iloc[0] / tot), 2) if tot > 0 else 1.0
+    rows.append([clean(t["NAME"]), st_of[key[:2]], cs[0], int(t["pop"]) if pd.notna(t["pop"]) else 0, cs[1:], main_share,
+                 t["FUNCSTAT"], re.sub(r"\s+\(balance\)$", "", t["NAME"])])
+# a "(balance)" row that repeats an active place of the same name (Milford, CT) is dropped
+active = {(r[0], r[1]) for r in rows if r[6] != "F"}
+rows = [r for r in rows if not (r[6] == "F" and (r[0], r[1]) in active)]
+# Honolulu is not incorporated (the Census counts it as the "Urban Honolulu" CDP), so it is not in the estimates
+# file; add it by hand with its 2020 Census population so a search for Honolulu finds it.
+rows.append(["Honolulu", "HI", "15003", 350964, [], 1.0, "S", "Urban Honolulu"])
 rows.sort(key=lambda r: -r[3])
 # the same cleaned name twice in one state (a city and a town of the same name): keep the Census name with its type
 seen = {}
 for r in rows:
     seen[(r[0], r[1])] = seen.get((r[0], r[1]), 0) + 1
 for r in rows:
-    full = r.pop()
+    full = r.pop(); r.pop()
     if seen[(r[0], r[1])] > 1:
         r[0] = full
 json.dump(dict(vintage="Census Bureau city and town population estimates, July 2024",
-               cols=["name", "st", "county", "pop", "also"], rows=rows),
+               cols=["name", "st", "county", "pop", "also", "share_in_county"], rows=rows),
           open(f"{SITE}/places.json", "w"), separators=(",", ":"))
 print("places", len(rows), "names shared within a state", sum(1 for v in seen.values() if v > 1))
 
@@ -64,7 +74,10 @@ r = r[(r["land"] > 0) & (r["GEOID_CD119_20"].str[:2].astype(int) <= 56)]
 # The relationship file uses 2020 county codes. Connecticut replaced its counties with planning regions in 2022,
 # so for Connecticut the overlap is measured from the district and county shapes instead.
 r = r[~r["GEOID_COUNTY_20"].str.startswith("09")]
-cover = {gid: [[c, round(float(l / cl), 3)] for c, l, cl in zip(g["GEOID_COUNTY_20"], g["land"], g["cland"]) if c in fips_ok]
+# slivers under half a percent of a county's land are boundary noise, not part of the district
+MIN_SHARE = 0.005
+cover = {gid: [[c, round(float(l / cl), 3)] for c, l, cl in zip(g["GEOID_COUNTY_20"], g["land"], g["cland"])
+               if c in fips_ok and l / cl >= MIN_SHARE]
          for gid, g in r.groupby("GEOID_CD119_20")}
 
 import shapefile
@@ -76,7 +89,7 @@ cty = {k: v for k, v in shapes(f"{RAW}/cb/cb_2024_us_county_5m.shp", "GEOID").it
 cds = shapes(f"{RAW}/cb/cb_2024_us_cd119_5m.shp", "GEOID")
 for gid, g in cds.items():
     if gid.startswith("09"):
-        cover[gid] = [[c, round(g.intersection(p).area / p.area, 3)] for c, p in cty.items() if g.intersection(p).area / p.area >= 0.005]
+        cover[gid] = [[c, round(g.intersection(p).area / p.area, 3)] for c, p in cty.items() if g.intersection(p).area / p.area >= MIN_SHARE]
 
 districts = []
 for gid in sorted(cover):
