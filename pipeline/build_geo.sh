@@ -14,3 +14,14 @@ npx mapshaper "$RAW/cb/cb_2024_us_county_5m.shp" \
   -filter-fields GEOID \
   -rename-layers counties \
   -o "$SITE/geo.json" format=topojson quantization=8000 id-field=GEOID
+
+# Congressional district outlines (119th Congress), same projection, drawn over a selected district.
+npx mapshaper "$RAW/cb/cb_2024_us_cd119_5m.shp" \
+  -filter 'parseInt(STATEFP) <= 56' \
+  -proj albersusa \
+  -simplify 12% keep-shapes \
+  -clean \
+  -each 'id=GEOID' \
+  -filter-fields GEOID \
+  -rename-layers districts \
+  -o "$SITE/cd.json" format=topojson quantization=8000 id-field=GEOID
