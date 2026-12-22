@@ -90,7 +90,7 @@
    "org": "U.S. Census Bureau",
    "vintage": "2020\u20132024",
    "url": "https://www.census.gov/programs-surveys/acs",
-   "note": "Tables B01003, B03002, B05002, B15003, B17001, B19001, B19001B, B19001H, B19013, B19083."
+   "note": "Tables B01002, B01003, B03002, B05002, B15003, B17001, B19001, B19001B, B19001H, B19013, B19083, B25003."
   },
   "vote": {
    "name": "2024 presidential returns by county",

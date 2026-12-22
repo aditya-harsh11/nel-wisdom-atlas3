@@ -16,7 +16,7 @@ Also checked and passing: no sideways scrolling at 320 px wide; every button and
 
 | Gap | WCAG criterion | Fix |
 | --- | --- | --- |
-| The map cannot be used by keyboard: it is not focusable, counties cannot be selected, and zoom and pan need a mouse (only Reset view is a button) | 2.1.1 Keyboard | Keyboard users can still reach places through Find a place, Zoom to a state and the Highest and Lowest lists. Version 2 in `archive/` adds zoom buttons, arrow-key panning and a full table view |
+| The map cannot be used by keyboard: it is not focusable, counties cannot be selected, and zoom and pan need a mouse (only Reset view is a button) | 2.1.1 Keyboard | Keyboard users can still reach places through Find a place (counties, cities, states and districts, with arrow keys through the results) and Zoom to a state. Version 2 in `archive/` adds zoom buttons, arrow-key panning and a full table view |
 | The map's text alternative is one generic sentence, and the numbers on it exist only as colors | 1.1.1 Non-text Content | Add a "see this map as a table" view (version 2 has one) |
 | The legend is drawn as an image with no text alternative | 1.1.1 | Give the legend `role="img"` and an `aria-label` naming its range |
 | Pointing at a county shows a pop-up that cannot itself be pointed at or closed with Escape | 1.4.13 Content on Hover or Focus | Replace it with a fixed line of text under the map, as version 2 does |

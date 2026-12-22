@@ -1,6 +1,6 @@
 # WISDOM Correlation Atlas
 
-An interactive county and state map of the **Wisconsin Diversity Opinion Maps (WISDOM)**, the Institute for Diversity Science's estimates of what U.S. adults think about diversity and discrimination. The site also carries 38 outside county measures (vote, Census demographics, health, segregation, social capital, mobility, policing) for the correlation work the project was set up to do.
+An interactive county and state map of the **Wisconsin Diversity Opinion Maps (WISDOM)**, the Institute for Diversity Science's estimates of what U.S. adults think about diversity and discrimination. The site also carries 60 outside county measures (vote, Census demographics, health, segregation, social capital, mobility, policing and incarceration, social vulnerability, climate and natural hazards) for the correlation work the project was set up to do.
 
 It is an unofficial prototype built for Randy Lee and the WISDOM project team. It is not a product of the Institute for Diversity Science or UW–Madison.
 
@@ -24,14 +24,18 @@ site/                 The site. Static files, no build step.
   explore.html        "Explore associations": scatterplot, correlation matrix, data and methods
   frame.css           Shared header, WISDOM tabs, donate box and footer for both pages
   assets/             Institute for Diversity Science logos (from the institute)
-  counties.csv        3,144 counties x 63 measures (25 WISDOM items + 38 outside measures)
-  states.csv          51 states (incl. DC) x the same 63 measures
+  counties.csv        3,144 counties x 85 measures (25 WISDOM items + 60 outside measures)
+  states.csv          51 states (incl. DC) x the same 85 measures
   catalog.json        Labels, units, groups, survey wording and sources for every measure
   geo.json            County shapes as TopoJSON, already projected (Albers USA)
+  places.json         Cities and towns with their counties, for the search box
+  districts.json      Congressional districts (119th Congress) with the counties they cover
+  cd.json             Congressional district outlines, same projection as geo.json
 pipeline/             Rebuilds the data files from their public sources
   fetch_data.sh       Downloads every raw input into data/raw/
   build_data.py       Merges them into counties.csv, states.csv and catalog.json
-  build_geo.sh        Builds geo.json from the Census county shapefile
+  build_search.py     Builds places.json and districts.json
+  build_geo.sh        Builds geo.json and cd.json from the Census shapefiles
 data/snapshots/       The WISDOM estimates as downloaded on 2026-11-24 (in case the source changes)
 tests/
   check_site.js       Loads the site in a headless browser, tests every control, runs an accessibility scan
@@ -54,12 +58,13 @@ Opening `index.html` straight from disk does not work, because the page loads it
 ```bash
 pip install -r pipeline/requirements.txt
 npm install
-bash pipeline/fetch_data.sh                 # about 40 MB, several minutes
+bash pipeline/fetch_data.sh                 # about 110 MB, several minutes
 python3 -I pipeline/build_data.py data/raw site
-bash pipeline/build_geo.sh                  # only if the county shapes need rebuilding
+python3 -I pipeline/build_search.py data/raw site
+bash pipeline/build_geo.sh                  # only if the county or district shapes need rebuilding
 ```
 
-Run against the raw files downloaded on 2026-11-24, `build_data.py` reproduces the live `counties.csv` and `states.csv` byte for byte. A fresh download can differ if a source has been revised since.
+countyhealthrankings.org now blocks scripted downloads, so `fetch_data.sh` may ask you to save `analytic_data2025.csv` from a browser into `data/raw/`. The December 2026 rebuild left every one of the original 63 columns unchanged and added 22; see `docs/DATA.md`.
 
 ## Test
 

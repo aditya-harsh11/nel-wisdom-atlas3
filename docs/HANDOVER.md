@@ -4,7 +4,7 @@ Written 2026-12-16 by Alexander Mueller for Aditya, who is taking the project ov
 
 ## Where things stand
 
-The live site is a single map page. It shows any of the 25 WISDOM survey items, or any of 38 outside county measures, for every U.S. county or state. Visitors can search for a place, zoom to a state, switch between a full 0–100% color scale and one fitted to the values on the map, and change the text size. A side panel shows the selected place's value and population, with its state and the U.S. for comparison.
+The live site is a single map page. It shows any of the 25 WISDOM survey items, or any of 60 outside county measures, for every U.S. county or state. Visitors can search for a place, zoom to a state, switch between a full 0–100% color scale and one fitted to the values on the map, and change the text size. A side panel shows the selected place's value and population, with its state and the U.S. for comparison.
 
 The correlation analysis the project was set up for is **built but not on the live site**. The first version had a two-measure correlation view and a full correlation matrix. Both were taken off the live site on 2026-12-10 at the study lead's request, which was to keep the map as the main page and put correlations on a separate page. Their code is in [archive/v1-full-atlas-2026-11-24](../archive/v1-full-atlas-2026-11-24/), and the correlation engine itself is still inside `site/index.html` (the `Stats` block), unused.
 
@@ -18,6 +18,14 @@ Built by Aditya from Markus Brauer's email of 2026-12-16 ("WISDOM - Logos, tabs,
 - **Color scheme:** "1 Full scale / 2 Only values" is now "Color scheme: Absolute / Relative", in the legend under the map, with a "What is this?" pop-up.
 - **Explore associations:** a link in the bottom-right corner of the map opens `site/explore.html`, version 1's Correlate, Matrix and Data and methods views on their own page. It opens on a pair that covers nearly all 3,144 counties (proven diversity programs vs. racialized economic segregation) and starts with a one-line warning that WISDOM values are modeled. A place's "full profile" link opens the map at that place (`index.html?place=<FIPS>`).
 - **Accessibility:** the faint grey labels are darker, so the automated scan passes on both pages.
+
+## Version 3, second round (2026-12-22 meeting with Randy, local only)
+
+- **Map page:** the Highest and Lowest lists are gone (feedback: the extremes are small counties and mislead). "Explore associations" is now a red button under the county, state and U.S. table.
+- **Search** finds counties, states, cities and congressional districts. A city opens its county, with a line saying so (WISDOM has no city estimates). A district (type `WI-2`, `Wisconsin 2nd district` or `Ohio districts`) fades every other county, outlines the district, zooms to it and lists its counties with their values; split counties show the share of their land inside. There is deliberately no single district value yet: Randy is asking Markus how county estimates should be combined. District lines are the 119th Congress's; several states redrew for 2026. Links like `index.html?place=5502` open a district.
+- **Explore page:** the yellow "Read before quoting a number" line is removed (the Data and methods view still explains why WISDOM values follow demographics).
+- **22 more outside measures** for the correlations: CDC Social Vulnerability Index (4), FEMA National Risk Index (heat, wildfire, flooding, overall risk, resilience), Vera Institute jail and prison rates and the Black-to-White jail ratio, and from County Health Rankings and the Census: unemployment, broadband, suicide, overdose and firearm deaths, food insecurity, frequent mental distress, fine-particle air pollution, median age, homeownership. Every original number is unchanged.
+- **Not done:** Neighborhood Atlas (Area Deprivation Index) needs a sign-up and is by block group; Social Explorer is paid; the Justice Map is drawn from Census race and income data the atlas already has; there is no county violent crime measure (see `docs/DATA.md`). The site is still named `nel-wisdom-atlas3` on GitHub; Randy asked for `wisdom-atlas`, and renaming changes the public link, so that waits for a go-ahead.
 
 ## The project's goal
 
@@ -85,7 +93,8 @@ Everything is in `site/index.html`, about 620 lines. The parts, in order:
 | `Stats` | between `/*STATS-START*/` and `/*STATS-END*/` | Correlation engine: weighted Pearson and Spearman, within-state demeaning, partial correlation by weighted least squares, state-cluster bootstrap intervals. Not used by the live page |
 | `S` | `const S = {…}` | All page state: selected measure, geography, shading, scale range, text size, selected place |
 | `mapColor()` | | Chooses the color scale. `S.mapRange` is `full` (0–100% for survey items, lowest to highest otherwise) or `fit` (2nd to 98th percentile) |
-| `renderMap()`, `renderProfile()` | | Draw the map, legend, highest and lowest lists, and the side panel |
+| `renderMap()`, `renderProfile()`, `renderDistrict()` | | Draw the map, legend, the side panel and, when a congressional district is picked, its county list |
+| `searchAll()`, `parseDistrict()`, `loadSearch()` | | The Find a place box: counties, states, cities (`places.json`) and districts (`districts.json`, outlines in `cd.json`), loaded on first use |
 | `wire()` | | Connects every control |
 | `start()` | bottom | Loads the four data files, then draws |
 

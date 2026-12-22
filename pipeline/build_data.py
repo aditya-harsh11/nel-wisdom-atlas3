@@ -359,7 +359,7 @@ SOURCES = {
                 url="https://ids.wisc.edu/wisdom/",
                 note="Modeled share of adults who agree. Read from the public map layer; the official data download has not been released yet."),
  "acs": dict(name="American Community Survey 5-year estimates", org="U.S. Census Bureau", vintage="2020–2024",
-             url="https://www.census.gov/programs-surveys/acs", note="Tables B01003, B03002, B05002, B15003, B17001, B19001, B19001B, B19001H, B19013, B19083."),
+             url="https://www.census.gov/programs-surveys/acs", note="Tables B01002, B01003, B03002, B05002, B15003, B17001, B19001, B19001B, B19001H, B19013, B19083, B25003."),
  "vote": dict(name="2024 presidential returns by county", org="Compiled by T. McGovern from state reporting", vintage="2024",
               url="https://github.com/tonmcg/US_County_Level_Election_Results_08-24", note="Alaska reports by election district, so Alaska boroughs have no value."),
  "chr": dict(name="County Health Rankings analytic data", org="University of Wisconsin Population Health Institute", vintage="2025 release",

@@ -7,12 +7,15 @@ Every number on the site comes from the public sources below. `pipeline/build_da
 | Source | Published by | Period | Used for |
 | --- | --- | --- | --- |
 | [Wisconsin Diversity Opinion Maps (WISDOM)](https://ids.wisc.edu/wisdom/) | Institute for Diversity Science, UW–Madison | Ipsos KnowledgePanel survey, July 2026 (n = 4,775), MRP estimates | 25 measures. Modeled share of adults who agree. Read from the public map layer; the official data download has not been released yet. |
-| [American Community Survey 5-year estimates](https://www.census.gov/programs-surveys/acs) | U.S. Census Bureau | 2020–2024 | 12 measures. Tables B01003, B03002, B05002, B15003, B17001, B19001, B19001B, B19001H, B19013, B19083. |
-| [2024 presidential returns by county](https://github.com/tonmcg/US_County_Level_Election_Results_08-24) | Compiled by T. McGovern from state reporting | 2024 | 1 measures. Alaska reports by election district, so Alaska boroughs have no value. |
-| [County Health Rankings analytic data](https://www.countyhealthrankings.org/) | University of Wisconsin Population Health Institute | 2025 release | 14 measures. Race-specific values are suppressed where counts are small. |
+| [American Community Survey 5-year estimates](https://www.census.gov/programs-surveys/acs) | U.S. Census Bureau | 2020–2024 | 14 measures. Tables B01002, B01003, B03002, B05002, B15003, B17001, B19001, B19001B, B19001H, B19013, B19083, B25003. |
+| [2024 presidential returns by county](https://github.com/tonmcg/US_County_Level_Election_Results_08-24) | Compiled by T. McGovern from state reporting | 2024 | 1 measure. Alaska reports by election district, so Alaska boroughs have no value. |
+| [County Health Rankings analytic data](https://www.countyhealthrankings.org/) | University of Wisconsin Population Health Institute | 2025 release | 22 measures. Race-specific values are suppressed where counts are small. |
 | [Social Capital Atlas](https://www.socialcapital.org/) | Chetty et al. (2022), Opportunity Insights and Meta | 2022 release | 7 measures. Uses 2018 county boundaries, so Connecticut planning regions have no value. |
 | [Opportunity Atlas county outcomes](https://www.opportunityatlas.org/) | Opportunity Insights | 1978–83 birth cohorts | 2 measures. Uses 2010 county boundaries. |
 | [Fatal Force database](https://github.com/washingtonpost/data-police-shootings) | The Washington Post | 2015–2024 | 2 measures. Fatal police shootings, placed in counties by their coordinates. |
+| [Social Vulnerability Index](https://www.atsdr.cdc.gov/place-health/php/svi/) | CDC/ATSDR | 2022 (built from ACS 2018–2022) | 4 measures. Percentile ranks among all counties. State values are population-weighted county averages. |
+| [National Risk Index](https://hazards.fema.gov/nri/) | FEMA | December 2025 | 5 measures. Scores are percentiles among all counties. Read from FEMA's public map layer. State values are population-weighted county averages. |
+| [Incarceration Trends](https://github.com/vera-institute/incarceration-trends) | Vera Institute of Justice | 2019 | 3 measures. Jail and prison populations per 100,000 residents aged 15–64. Uses pre-2022 county lines, so Connecticut has no value; states with unified jail systems report no county jails. |
 
 ## How the WISDOM estimates were obtained
 
@@ -58,7 +61,7 @@ The site shows the share of adults estimated to agree, answer yes, or (for the s
 | `leaders_accountable_inclusion` | Leaders in organizations should be held accountable for fostering an inclusive workplace culture and achieving measurable diversity goals. | Who should act? | 74.7% |
 | `bothered_white_minority` | I am bothered by the projection that White people will eventually be a numerical minority in the U.S. | Demographic change | 38.1% |
 
-## Outside measures (38)
+## Outside measures (60)
 
 "Counties" is how many of the 3,144 counties have a value.
 
@@ -100,8 +103,30 @@ The site shows the share of adults estimated to agree, answer yes, or (for the s
 | `turnout` | Voter turnout | Social capital | % | County Health Rankings | 3,104 | Share of citizens 18 and older who voted in the 2020 presidential election. |
 | `mobility` | Upward mobility | Economic mobility | pctile | Opportunity Atlas | 3,128 | Average adult income percentile of children raised by parents at the 25th percentile. |
 | `mobility_gap_bw` | White–Black mobility gap | Economic mobility | pctile | Opportunity Atlas | 1,907 | White minus Black adult income percentile for children raised at the 25th percentile. |
-| `police_rate` | Fatal police shootings | Policing | per 1M/yr | Fatal Force | 3,144 | People shot and killed by police per million residents per year, 2015–2024. |
-| `police_black_disp` | Black over-representation in police shootings | Policing | pts | Fatal Force | 177 | Black share of people shot and killed by police minus the Black share of residents. Shown where at least 10 deaths have a known race. The outcome family in Hehman et al. (2018). |
+| `police_rate` | Fatal police shootings | Policing and incarceration | per 1M/yr | Fatal Force | 3,144 | People shot and killed by police per million residents per year, 2015–2024. |
+| `police_black_disp` | Black over-representation in police shootings | Policing and incarceration | pts | Fatal Force | 177 | Black share of people shot and killed by police minus the Black share of residents. Shown where at least 10 deaths have a known race. The outcome family in Hehman et al. (2018). |
+| `med_age` | Median age | Politics and demographics | yrs | ACS | 3,144 | Median age of residents. State values are population-weighted county medians. |
+| `owner_occ` | Homeownership | Politics and demographics | % | ACS | 3,144 | Share of occupied homes lived in by their owner. |
+| `unemployment` | Unemployment rate | Politics and demographics | % | County Health Rankings | 3,134 | Share of the labor force aged 16 and older that is unemployed. |
+| `broadband` | Broadband access | Politics and demographics | % | County Health Rankings | 3,144 | Share of households with a broadband internet connection. |
+| `suicide` | Suicide rate | Health | per 100k | County Health Rankings | 2,440 | Age-adjusted deaths by suicide per 100,000 residents. |
+| `overdose` | Drug overdose deaths | Health | per 100k | County Health Rankings | 2,010 | Drug overdose deaths per 100,000 residents. |
+| `firearm_deaths` | Firearm deaths | Health | per 100k | County Health Rankings | 2,306 | Deaths by firearms, including homicides, suicides and accidents, per 100,000 residents. |
+| `food_insecure` | Food insecurity | Health | % | County Health Rankings | 3,144 | Share of residents without reliable access to enough food. |
+| `mental_distress` | Frequent mental distress | Health | % | County Health Rankings | 3,144 | Share of adults reporting 14 or more mentally unhealthy days a month. |
+| `jail_rate` | Jail population | Policing and incarceration | per 100k | Vera Institute | 2,902 | People held in local jails per 100,000 residents aged 15–64, 2019. |
+| `jail_ratio_bw` | Black-to-White jail rate ratio | Policing and incarceration | × | Vera Institute | 1,248 | Black jail rate divided by the White jail rate, 2019. Shown where both groups have at least 1,000 residents aged 15–64. |
+| `prison_rate` | Prison population | Policing and incarceration | per 100k | Vera Institute | 2,593 | People from the county held in state prison per 100,000 residents aged 15–64, 2019. |
+| `svi` | Social Vulnerability Index | Social vulnerability | pctile | CDC SVI | 3,144 | Overall CDC vulnerability ranking from 16 Census measures. 100 is the most vulnerable county. |
+| `svi_ses` | Socioeconomic vulnerability | Social vulnerability | pctile | CDC SVI | 3,144 | SVI theme for poverty, unemployment, housing cost, education and health insurance. |
+| `svi_household` | Household vulnerability | Social vulnerability | pctile | CDC SVI | 3,144 | SVI theme for age, disability, single-parent homes and limited English. |
+| `svi_housing` | Housing and transportation vulnerability | Social vulnerability | pctile | CDC SVI | 3,144 | SVI theme for multi-unit and mobile homes, crowding, no vehicle and group quarters. |
+| `nri_resilience` | Community resilience | Social vulnerability | pctile | FEMA NRI | 3,144 | FEMA's rating of a community's ability to prepare for and recover from hazards. 100 is the most resilient. |
+| `nri_risk` | Natural hazard risk | Climate and natural hazards | pctile | FEMA NRI | 3,144 | FEMA's overall risk score across 18 natural hazards, combining expected losses, vulnerability and resilience. |
+| `heat_risk` | Heat wave risk | Climate and natural hazards | pctile | FEMA NRI | 3,114 | FEMA's risk score for heat waves. |
+| `wildfire_risk` | Wildfire risk | Climate and natural hazards | pctile | FEMA NRI | 3,144 | FEMA's risk score for wildfires. |
+| `flood_risk` | Inland flooding risk | Climate and natural hazards | pctile | FEMA NRI | 3,144 | FEMA's risk score for river and inland flooding. |
+| `air_pm25` | Air pollution (fine particles) | Climate and natural hazards | µg/m³ | County Health Rankings | 3,059 | Average daily density of fine particulate matter (PM2.5). |
 
 ## Known gaps and quirks
 
@@ -111,6 +136,9 @@ The site shows the share of adults estimated to agree, answer yes, or (for the s
 - **Police measures.** Of 10,430 fatal police shootings in the Washington Post database for 2015–2024, 9,609 were placed in a county, by coordinates where given and otherwise by county name. Black over-representation is shown only where at least 10 deaths have a known race: 177 counties.
 - **State values.** WISDOM and County Health Rankings publish state figures, and those are used. Census measures and vote share are recomputed from county counts. For the Social Capital Atlas, the Opportunity Atlas and the police measures, a state's value is the population-weighted average of its counties (police measures are recomputed from counts).
 - **Population density** is analysed on a log scale.
+- **New measures (December 2026).** The CDC Social Vulnerability Index and FEMA National Risk Index scores are percentile ranks among all counties, so a state value (population-weighted average of its counties) is not itself a percentile. Jail and prison measures are Vera's 2019 figures, the last year before COVID-era releases and the last with prison data; states with unified jail systems (Alaska, Connecticut, Delaware, Hawaii, Rhode Island, Vermont) have no county jails, and Connecticut uses old county codes. A Black-to-White jail ratio is shown only where both groups have at least 1,000 residents aged 15–64. County Health Rankings dropped its violent crime measure, and FBI county crime files need an ICPSR login, so there is no violent crime measure yet.
+- **County Health Rankings download.** Since December 2026 countyhealthrankings.org blocks scripted downloads with a browser check. `fetch_data.sh` says so; download `analytic_data2025.csv` in a normal browser into `data/raw/`.
+- **The WISDOM layer dropped its national row on 2026-12-17.** County and state values are unchanged. `fetch_data.sh` falls back to the snapshot when the national row is missing.
 
 ## How the outside measures were computed
 
@@ -121,6 +149,16 @@ The exact formulas are in `pipeline/build_data.py`. The less obvious ones:
 - **Index of Concentration at the Extremes, income:** (households at $100,000 or more, minus households under $25,000) divided by all households.
 - **Median household income and Gini** for states are population-weighted averages of county values.
 
+## Search lists (cities and congressional districts)
+
+`pipeline/build_search.py` writes two files the map's search box loads when it is first used:
+
+- `site/places.json`: 19,467 incorporated cities, towns and villages from the Census Bureau's July 2024 city and town population estimates (`sub-est2024.csv`), each with the county holding most of its people and any other counties it reaches into. Census-designated places (unincorporated communities) are not in that file, so they are not searchable yet. WISDOM has no city estimates, so a city opens its county.
+- `site/districts.json`: the 436 congressional districts of the 119th Congress (2025–2027), including DC's delegate district, each with the counties it covers and the share of each county's land inside it, from the Census Bureau's district-to-county relationship file. That file uses 2020 county codes, so Connecticut's overlap with its planning regions is measured from the district and county shapes instead. Several states redrew their districts for the 2026 election; those new lines are not in this file.
+- `site/cd.json` (built by `pipeline/build_geo.sh`): district outlines from the Census 2024 cartographic file, in the same projection as the county map.
+
+A district has no single WISDOM value yet: combining county estimates, especially for counties split between districts, needs a method agreed with the WISDOM team.
+
 ## Rebuilding
 
-See the README. With the raw files from 2026-11-24, the pipeline reproduces the live `counties.csv` and `states.csv` exactly. Recorded versions: numpy 2.5, pandas 3.0, pyshp 3.1, shapely 2.2, mapshaper 0.8.10.
+See the README. With the raw files from 2026-11-24 and the original 63 measures, the pipeline reproduced `counties.csv` and `states.csv` exactly; the December 2026 rebuild leaves every one of those columns unchanged and adds 22. Recorded versions: numpy 2.5, pandas 3.0, pyshp 3.1, shapely 2.2, mapshaper 0.8.10.
