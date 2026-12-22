@@ -38,7 +38,8 @@ server.listen(0, async () => {
     check(tabs.map(t => t.t).join() === 'Maps,About,Methodology,Survey Questions,FAQ,Summary,Data Download,Feedback', 'all eight WISDOM tabs are shown in order');
     check(tabs[0].cur === 'page' && tabs.slice(1).every(t => t.blank && /^https:\/\/ids\.wisc\.edu\/wisdom\/\?tab=[a-z-]+#[a-z-]+$/.test(t.h)), 'Maps is current; the other seven open the matching IDS tab in a new tab');
     check(await p.getAttribute('.support .give', 'href') === 'https://secure.supportuw.org/give/?id=105195a6-a57c-488c-af39-29520fec9bf0', 'donate button links to the same UW Foundation page as IDS');
-    check(await p.getAttribute('.zoomhint .explore', 'href') === 'explore.html', 'map links to the Explore associations page');
+    check(await p.getAttribute('.rail.r a.cta', 'href') === 'explore.html' && await p.evaluate(() => getComputedStyle(document.querySelector('.cta')).backgroundColor) === 'rgb(197, 5, 12)', 'red Explore associations button sits in the right panel');
+    check(await p.locator('#rank-hi, #rank-lo').count() === 0, 'no highest and lowest lists');
     check(await p.evaluate(() => [...document.querySelectorAll('.view')].map(v => v.id).join()) === 'v-map', 'map is the only view');
 
     const ticks = () => p.evaluate(() => [...document.querySelectorAll('#legend-bar text')].map(t => t.textContent).join(' | '));
@@ -69,6 +70,20 @@ server.listen(0, async () => {
     await p.fill('#search', 'milwaukee'); await p.waitForTimeout(300);
     await p.click('#results button >> nth=0'); await p.waitForTimeout(300);
     check((await p.textContent('#profile .pname')).startsWith('Milwaukee County'), 'search selects a county');
+    await p.fill('#search', 'berkeley, ca'); await p.waitForTimeout(800);
+    check((await p.textContent('#results button >> nth=0')).includes('City'), 'search finds cities');
+    await p.press('#search', 'Enter'); await p.waitForTimeout(300);
+    check((await p.textContent('#profile .pname')).startsWith('Alameda County') && (await p.textContent('#profile .cityline')).includes('Berkeley'), 'a city opens its county, with a note naming the city');
+    await p.fill('#search', 'WI-2'); await p.waitForTimeout(400);
+    await p.press('#search', 'Enter'); await p.waitForTimeout(1200);
+    const dist = await p.evaluate(() => ({ h: document.querySelector('#dist-h')?.textContent, rows: document.querySelectorAll('#district tbody tr').length,
+      out: document.querySelectorAll('#map path.c.out').length, outline: !!document.querySelector('#map .cdo')?.getAttribute('d') }));
+    check(dist.h === "Wisconsin's 2nd district" && dist.rows === 6, 'district search lists the district and its 6 counties');
+    check(dist.out === 3144 - 6 && dist.outline, 'district fades the other counties and draws its outline');
+    await p.click('#district button[data-c="55105"]'); await p.waitForTimeout(300);
+    check((await p.textContent('#profile .pname')).startsWith('Rock County'), 'clicking a county in the district list selects it');
+    await p.click('#dist-clear'); await p.waitForTimeout(300);
+    check(await p.locator('#map path.c.out').count() === 0 && await p.locator('#district').isHidden(), 'Clear district restores the map');
 
     await p.click('#geo button[data-v="state"]'); await p.waitForTimeout(300);
     check(await p.locator('#map path.s').count() > 50, 'state view draws states');
@@ -96,6 +111,8 @@ server.listen(0, async () => {
     check(await p.locator('#scatter circle').count() > 3000, 'scatterplot shows more than 3,000 counties by default');
     check(await p.locator('#scatter .fit').count() === 1, 'scatterplot draws a best-fit line');
     check(await p.locator('.tabs a').count() === 8 && await p.locator('.support .give').count() === 1, 'explore page has the same tabs and donate box');
+    check(await p.locator('.caveat').count() === 0, 'explore page has no "read before quoting" banner');
+    check(await p.evaluate(() => ['svi', 'nri_risk', 'heat_risk', 'jail_rate', 'overdose'].every(k => document.querySelector(`#xvar option[value="${k}"]`))), 'new measures (vulnerability, climate, jail, overdose) can be picked');
     await p.click('.nav a[data-view="matrix"]'); await p.waitForTimeout(800);
     check(await p.locator('#matrix rect.cell').count() > 500, 'matrix view draws its cells');
     await p.click('#matrix rect.cell >> nth=0'); await p.waitForTimeout(800);
@@ -106,6 +123,8 @@ server.listen(0, async () => {
     await p.goto(base + '/index.html?place=55079');
     await p.waitForSelector('#map path.c'); await p.waitForTimeout(400);
     check((await p.textContent('#profile .pname')).startsWith('Milwaukee County'), 'a map link with ?place= opens that county');
+    await p.goto(base + '/index.html?place=0612'); await p.waitForSelector('#dist-h', { timeout: 10000 });
+    check((await p.textContent('#dist-h')) === "California's 12th district", 'a map link with a district code opens that district');
 
     check(errors.length === 0, `no JavaScript errors${errors.length ? ': ' + errors.join(' / ') : ''}`);
   } catch (e) { check(false, 'test run crashed: ' + e.message); }

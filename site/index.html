@@ -89,16 +89,24 @@ legend { padding: 0; }
 .mapfoot .legend, .mapfoot .zoomhint { position: static; }
 .mapfoot .legend { border: 0; padding: 0; background: none; }
 .mapfoot .zoomhint { margin-left: auto; flex-wrap: nowrap; align-items: flex-end; }
-.zoomhint .explore { text-decoration: none; color: var(--ink); font-weight: 600; max-width: 17.5em; font-size: 0.8125rem; text-align: left; line-height: 1.3; }
-.zoomhint .explore:hover { color: var(--accent); text-decoration: underline; }
-.rank { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 0.8125rem; }
-.rank button { all: unset; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rank button:hover { color: var(--accent); text-decoration: underline; }
-.rank button:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
-.rank span { font-variant-numeric: tabular-nums; color: var(--ink-2); text-align: right; }
-.results { border: 1px solid var(--rule); border-radius: 6px; margin-top: 4px; background: #fff; max-height: 220px; overflow: auto; }
-.results button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 6px 9px; cursor: pointer; }
+.cta { display: block; background: var(--uw-red, #c5050c); color: #fff; text-decoration: none; font-weight: 600; font-size: 0.9375rem; line-height: 1.3; padding: 13px 16px; border-radius: 6px; }
+.cta:hover { background: #9b0000; }
+.cta:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.results { border: 1px solid var(--rule); border-radius: 6px; margin-top: 4px; background: #fff; max-height: 300px; overflow: auto; }
+.results button { all: unset; display: flex; justify-content: space-between; gap: 10px; width: 100%; box-sizing: border-box; padding: 6px 9px; cursor: pointer; }
 .results button:hover, .results button:focus-visible { background: var(--accent-soft); }
+.results .rt { flex: none; font-size: 0.6875rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+.results .none { padding: 6px 9px; color: var(--ink-2); }
+#profile { display: flex; flex-direction: column; gap: 18px; }
+.cityline { background: var(--accent-soft); border-radius: 6px; padding: 9px 11px; font-size: 0.8125rem; }
+.dist { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+.dist .dk { font-size: 0.6875rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+.dist .cmpt td:first-child { padding: 0; }
+.dist .cmpt button { all: unset; cursor: pointer; display: block; padding: 7px 6px; width: 100%; box-sizing: border-box; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.dist .cmpt button:focus-visible { outline: 2px solid var(--mark); outline-offset: -2px; }
+.dist .part { font-size: 0.6875rem; color: var(--ink-2); white-space: nowrap; }
+#map path.c.out { opacity: .2; }
+#map .cdo { fill: none; stroke: var(--ink); stroke-width: 2px; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 
 /* profile */
 .pname { font: 700 1.5rem/1.1 var(--font-display); letter-spacing: -0.02em; }
@@ -247,10 +255,9 @@ th { font-size: 0.6875rem; letter-spacing: .07em; text-transform: uppercase; col
       <div class="seg" id="mapscale"><button data-v="seq">Value</button><button data-v="div">Gap from U.S.</button></div></div>
     <div><label class="lbl" for="statefilter">Zoom to a state</label><select id="statefilter"></select></div>
     <div><label class="lbl" for="search">Find a place</label>
-      <input type="search" id="search" placeholder="Try Dane, Cook, Maricopa…" autocomplete="off">
+      <input type="search" id="search" placeholder="County, city, state or district" autocomplete="off" aria-describedby="search-h" aria-controls="results">
+      <p class="note" id="search-h">For example Dane County, Berkeley, Ohio or WI-2 (a congressional district).</p>
       <div class="results" id="results" hidden></div></div>
-    <div><span class="lbl" id="rank-h">Highest</span><div class="rank" id="rank-hi"></div></div>
-    <div><span class="lbl">Lowest</span><div class="rank" id="rank-lo"></div></div>
   </aside>
   <div class="plate">
     <div><h1 class="headline" id="map-h"></h1><p class="sub" id="map-sub"></p></div>
@@ -263,12 +270,15 @@ th { font-size: 0.6875rem; letter-spacing: .07em; text-transform: uppercase; col
       </div>
       <div class="zoomhint">
         <button class="btn" id="zoom-reset">Reset view</button>
-        <a class="btn explore" href="explore.html">Explore associations with other county- and state-level indicators <span aria-hidden="true">→</span></a>
       </div>
       </div>
     </div>
   </div>
-  <aside class="rail r" id="profile"></aside>
+  <aside class="rail r" aria-label="Selected place">
+    <div id="district" hidden></div>
+    <div id="profile"></div>
+    <a class="cta" href="explore.html">Explore associations with other county- and state-level indicators <span aria-hidden="true">→</span></a>
+  </aside>
 </section>
 
 </main>
@@ -415,7 +425,7 @@ const Stats = (() => {
 /*STATS-END*/
 
 // ---------------------------------------------------------------- state
-const S = { view: 'map', geo: 'county', mapVar: 'discrim_minority', mapScale: 'seq', mapRange: 'full', fontScale: (() => { try { const v = +localStorage.getItem('wisdom-atlas-text'); return [1, 1.15, 1.3].includes(v) ? v : 1; } catch (e) { return 1; } })(), stateFilter: '', sel: '55025',
+const S = { view: 'map', geo: 'county', district: null, city: null, mapVar: 'discrim_minority', mapScale: 'seq', mapRange: 'full', fontScale: (() => { try { const v = +localStorage.getItem('wisdom-atlas-text'); return [1, 1.15, 1.3].includes(v) ? v : 1; } catch (e) { return 1; } })(), stateFilter: '', sel: '55025',
   x: 'reduce_health_disparities', y: 'le_gap_bw', method: 'pearson', weight: true, fe: false,
   controls: ['trump24', 'ba_plus', 'pct_nhwhite', 'density', 'med_income'], plot: 'raw', mmode: 'simple', mcols: 'outside' };
 const D = {}, VAR = new Map(), GROUP = new Map();
@@ -509,6 +519,7 @@ function initMap() {
   const cP = gC.selectAll('path').data(fc.features).join('path').attr('class', 'c').attr('d', path);
   const sP = gS.selectAll('path').data(sFeat).join('path').attr('class', 's').attr('d', path);
   root.append('path').attr('class', 'mesh').attr('d', path(topojson.mesh(TOPO, TOPO.objects.counties, (a, b) => a !== b && a.id.slice(0, 2) !== b.id.slice(0, 2))));
+  const cdo = root.append('path').attr('class', 'cdo');
   const selo = root.append('path').attr('class', 'selo');
   const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', e => root.attr('transform', e.transform));
   svg.call(zoom).on('dblclick.zoom', null);
@@ -519,15 +530,18 @@ function initMap() {
     const m = VAR.get(S.mapVar);
     showTip(e, `<b>${esc(placeName(g, i))}</b>${fmt(g.v[S.mapVar][i], m)} <span>· ${esc(m.label)}</span>`);
   }
-  root.on('pointermove', hover).on('pointerleave', hideTip).on('click', e => { const d = d3.select(e.target).datum(); if (d && d.id) { S.sel = d.id; render(); } });
-  $('#zoom-reset').addEventListener('click', () => { S.stateFilter = ''; $('#statefilter').value = ''; svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity); render(); });
-  function zoomTo(sf) {
-    if (!sf) return svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity);
-    const [[x0, y0], [x1, y1]] = path.bounds(sfeat.get(sf));
+  root.on('pointermove', hover).on('pointerleave', hideTip).on('click', e => { const d = d3.select(e.target).datum(); if (d && d.id) { S.sel = d.id; S.city = null; render(); } });
+  $('#zoom-reset').addEventListener('click', () => { S.stateFilter = ''; S.district = null; S.city = null; $('#statefilter').value = ''; svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity); render(); });
+  function zoomToFeature(f) {
+    const [[x0, y0], [x1, y1]] = path.bounds(f);
     const k = Math.min(14, 0.88 / Math.max((x1 - x0) / W, (y1 - y0) / H));
     svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
   }
-  MAP = { cP, sP, gC, gS, selo, path, feat, sfeat, zoomTo };
+  function zoomTo(sf) {
+    if (!sf) return svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity);
+    zoomToFeature(sfeat.get(sf));
+  }
+  MAP = { cP, sP, gC, gS, selo, cdo, path, feat, sfeat, zoomTo, zoomToFeature };
 }
 function mapColor() {
   const k = S.mapVar, a = sv(k), s = Float64Array.from(a).filter(isFinite).sort(), m = VAR.get(k);
@@ -548,6 +562,10 @@ function renderMap() {
   const fill = d => { const i = g.idx.get(d.id); const v = i == null ? NaN : a[i]; return isFinite(v) ? sc(v) : NODATA; };
   MAP.gC.style('display', S.geo === 'county' ? null : 'none'); MAP.gS.style('display', S.geo === 'state' ? null : 'none');
   (S.geo === 'county' ? MAP.cP : MAP.sP).attr('fill', fill);
+  const dist = S.geo === 'county' && S.district ? SEARCH.dist.get(S.district) : null, inD = dist ? new Set(dist.c.map(c => c[0])) : null;
+  MAP.cP.classed('out', d => !!inD && !inD.has(d.id));
+  const df = dist && CD instanceof Map ? CD.get(dist.id) : null;
+  MAP.cdo.attr('d', df ? MAP.path(df) : null);
   const f = S.geo === 'county' ? MAP.feat.get(S.sel) : MAP.sfeat.get(S.sel);
   MAP.selo.attr('d', f ? MAP.path(f) : null);
   // headline
@@ -561,12 +579,7 @@ function renderMap() {
   $('#legend-bar').innerHTML = `<svg width="232" height="34"><defs><linearGradient id="lg">${stops.map(t => `<stop offset="${t * 100}%" stop-color="${sc(lo + (hi - lo) * t)}"/>`).join('')}</linearGradient></defs>
     <rect x="6" y="0" width="220" height="11" rx="2" fill="url(#lg)"/>${ticks.map((t, j) => `<text x="${6 + 110 * j}" y="27" text-anchor="${['start', 'middle', 'end'][j]}" font-size="11" fill="#47525e">${j === 1 && mid != null ? 'U.S. ' : ''}${fmt(back(t), m, true)}${j === 2 ? (m.unit === '%' || m.unit === '$' || m.unit === '×' ? '' : ' ' + esc(m.unit)) : ''}</text>`).join('')}</svg>
     <span style="display:inline-block;width:10px;height:10px;background:${NODATA};border-radius:2px;vertical-align:-1px"></span> No data`;
-  // ranks
-  const inF = i => S.geo === 'state' || !S.stateFilter || g.st[i] === S.stateFilter;
-  const ix = d3.range(g.n).filter(i => isFinite(g.v[k][i]) && inF(i)).sort((p, q) => g.v[k][q] - g.v[k][p]);
-  const li = i => `<button data-id="${g.ids[i]}">${esc(placeName(g, i))}</button><span>${fmt(g.v[k][i], m)}</span>`;
-  $('#rank-hi').innerHTML = ix.slice(0, 5).map(li).join(''); $('#rank-lo').innerHTML = ix.slice(-5).reverse().map(li).join('');
-  $('#rank-h').textContent = 'Highest' + (S.geo === 'county' && S.stateFilter ? ' in ' + S.stateFilter : '');
+  renderDistrict(dist);
   renderProfile();
 }
 function renderProfile() {
@@ -576,10 +589,12 @@ function renderProfile() {
   const sti = county ? D.state.byAbbr.get(g.st[i]) : null;
   const usv = m.nat != null ? m.nat : (() => { const c = D.county, a = c.v[k]; let t = 0, w = 0; for (let j = 0; j < c.n; j++) if (isFinite(a[j]) && c.pop[j] > 0) { t += a[j] * c.pop[j]; w += c.pop[j]; } return t / w; })();
   const word = m.unit === '%' ? 'Percent' : 'Value';
+  const c = S.city && county && S.city.county === S.sel ? S.city : null;
+  const cityline = c ? `<p class="cityline"><b>${esc(c.name)}, ${esc(c.st)}</b> is ${c.also.length ? 'mostly ' : ''}in ${esc(g.name[i])}${c.also.length ? '; it also reaches into ' + c.also.map(f => esc(D.county.name[D.county.idx.get(f)])).join(', ') : ''}. WISDOM estimates are made for counties, so the numbers below are for the county.</p>` : '';
   const rows = [[county ? 'County' : 'State', g.name[i], v]];
   if (sti != null) rows.push(['State', D.state.name[sti], D.state.v[k][sti]]);
   rows.push(['U.S.', 'United States', usv]);
-  box.innerHTML = `<dl class="facts">
+  box.innerHTML = `${cityline}<dl class="facts">
       <div><dt>${county ? 'County' : 'State'}</dt><dd class="pname">${esc(placeName(g, i))}</dd></div>
       <div><dt>${word}</dt><dd class="big">${fmt(v, m)}</dd></div>
       <div><dt>Residents</dt><dd class="res">${isFinite(g.pop[i]) ? d3.format(',')(g.pop[i]) : '—'}</dd></div>
@@ -589,6 +604,104 @@ function renderProfile() {
       <thead><tr><th scope="col">Area</th><th scope="col">Name</th><th scope="col" class="n">${word}</th></tr></thead>
       <tbody>${rows.map(([a, n, x], j) => `<tr${j === 0 ? ' class="me"' : ''}><th scope="row">${a}</th><td>${esc(n)}</td><td class="n">${fmt(x, m)}</td></tr>`).join('')}</tbody>
     </table>`;
+}
+
+// ---------------------------------------------------------------- congressional districts and city search
+const SEARCH = { places: null, dist: new Map(), byState: new Map(), vintage: '' };
+let CD = null, searchLoad = null;
+const STNAME = () => new Map(D.state.st.map((s, i) => [s, D.state.name[i]]));
+function loadSearch() {
+  if (!searchLoad) searchLoad = Promise.all([d3.json('places.json'), d3.json('districts.json')]).then(([pl, ds]) => {
+    SEARCH.places = pl.rows; SEARCH.vintage = ds.vintage;
+    ds.d.forEach(d => { SEARCH.dist.set(d.id, d); if (!SEARCH.byState.has(d.st)) SEARCH.byState.set(d.st, []); SEARCH.byState.get(d.st).push(d); });
+  });
+  return searchLoad;
+}
+function loadCD() {
+  if (!CD) CD = d3.json('cd.json').then(t => { CD = new Map(topojson.feature(t, t.objects.districts).features.map(f => [f.id, f])); return CD; });
+  return CD instanceof Map ? Promise.resolve(CD) : CD;
+}
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+function distName(d) {
+  const st = STNAME().get(d.st);
+  if (d.n === 98) return `${st} (delegate district)`;
+  if (d.n === 0) return `${st}'s at-large district`;
+  return `${st}'s ${ordinal(d.n)} district`;
+}
+const distCode = d => d.n === 98 ? `${d.st} delegate` : `${d.st}-${d.n === 0 ? 'AL' : d.n}`;
+// "WI-2", "wi 2", "Wisconsin 2nd district", "district 2 wisconsin", "AK at large", "Ohio districts"
+function parseDistrict(q) {
+  const t = q.toLowerCase().replace(/(\d+)(st|nd|rd|th)\b/g, '$1');
+  const keyword = /\b(district|districts|congress|congressional|cd)\b/.test(t), atLarge = /at[\s-]*large/.test(t);
+  const num = (t.match(/\d+/) || [])[0];
+  const rest = t.replace(/at[\s-]*large|\b(congressional|congress|districts?|cd|of|the)\b|\d+|[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!rest) return [];
+  const coded = /^[a-z]{2}\s*-\s*\d*$|^[a-z]{2}\s+\d{1,2}$/.test(t.trim());
+  if (!keyword && !atLarge && !coded && num == null) return [];
+  let st = null;
+  for (const [ab, nm] of STNAME()) if (rest === ab.toLowerCase() || (rest.length >= 3 && nm.toLowerCase().startsWith(rest))) { st = ab; break; }
+  if (!st || !SEARCH.byState.has(st)) return [];
+  let list = SEARCH.byState.get(st);
+  if (atLarge) list = list.filter(d => d.n === 0 || d.n === 98);
+  else if (num != null) list = list.filter(d => d.n === +num || (d.n === 0 && +num === 1));
+  return list;
+}
+function searchAll(q) {
+  const out = [], ql = q.toLowerCase(), C = D.county;
+  for (const d of (SEARCH.places ? parseDistrict(q) : []).slice(0, 60)) out.push({ t: 'District', label: `${distName(d)} (${distCode(d)})`, act: () => pickDistrict(d.id) });
+  for (let i = 0; i < D.state.n; i++) {
+    const nm = D.state.name[i].toLowerCase();
+    if (nm.startsWith(ql) || D.state.st[i].toLowerCase() === ql) out.push({ t: 'State', label: D.state.name[i], act: () => pickState(i) });
+  }
+  const cand = [];
+  for (let i = 0; i < C.n; i++) { const nm = `${C.name[i]}, ${C.st[i]}`.toLowerCase(); const pre = nm.startsWith(ql); if (pre || nm.includes(ql)) cand.push({ pre, pop: C.pop[i] || 0, t: 'County', label: `${C.name[i]}, ${C.st[i]}`, act: () => pickCounty(C.ids[i]) }); }
+  if (SEARCH.places) for (const r of SEARCH.places) { const nm = `${r[0]}, ${r[1]}`.toLowerCase(); if (nm.startsWith(ql)) cand.push({ pre: true, pop: r[3], t: 'City', label: `${r[0]}, ${r[1]}`, act: () => pickCity(r) }); }
+  cand.sort((a, b) => (b.pre - a.pre) || (b.pop - a.pop));
+  out.push(...cand.slice(0, Math.max(0, 10 - out.length)));
+  return out;
+}
+let RESULTS = [];
+function showResults(q) {
+  RESULTS = q.length >= 2 ? searchAll(q) : [];
+  const box = $('#results');
+  box.hidden = q.length < 2;
+  box.innerHTML = RESULTS.length ? RESULTS.map((r, j) => `<button data-r="${j}"><span>${esc(r.label)}</span><span class="rt">${r.t}</span></button>`).join('') : '<p class="none">No place by that name.</p>';
+}
+function closeSearch() { $('#results').hidden = true; $('#search').value = ''; }
+function pickCounty(f) { if (S.geo !== 'county') S.geo = 'county'; S.sel = f; S.city = null; if (S.district && !SEARCH.dist.get(S.district).c.some(c => c[0] === f)) S.district = null; render(); }
+function pickCity(r) { S.geo = 'county'; S.sel = r[2]; S.city = { name: r[0], st: r[1], county: r[2], also: r[4] }; S.district = null; render(); }
+function pickState(i) {
+  S.city = null; S.district = null;
+  if (S.geo === 'state') S.sel = D.state.ids[i];
+  else { S.stateFilter = D.state.st[i]; MAP.zoomTo(D.state.ids[i]); }
+  render();
+}
+function pickDistrict(id) {
+  const d = SEARCH.dist.get(id); if (!d) return;
+  S.geo = 'county'; S.district = id; S.city = null; S.stateFilter = '';
+  const C = D.county; let best = null, bw = -1;
+  for (const [f, share] of d.c) { const i = C.idx.get(f); const w = (C.pop[i] || 0) * share; if (w > bw) { bw = w; best = f; } }
+  S.sel = best;
+  render();
+  loadCD().then(cd => { render(); const f = cd.get(id); if (f) MAP.zoomToFeature(f); });
+}
+function renderDistrict(d) {
+  const box = $('#district');
+  if (!d) { box.hidden = true; box.innerHTML = ''; return; }
+  const C = D.county, k = S.mapVar, m = VAR.get(k), part = d.c.filter(c => c[1] < 0.99).length;
+  const word = m.unit === '%' ? 'Percent' : 'Value';
+  box.hidden = false;
+  box.innerHTML = `<section class="dist" aria-labelledby="dist-h">
+    <span class="dk">Congressional district · ${esc(SEARCH.vintage)}</span>
+    <h2 class="pname" id="dist-h">${esc(distName(d))}</h2>
+    <p class="hint">${d.c.length === 1 ? 'One county' : d.c.length + ' counties'}${part ? `, ${part === d.c.length ? (part === 1 ? 'only partly' : 'all only partly') : part + ' of them only partly'}` : ''}. Pick a county to see its numbers.</p>
+    <table class="cmpt"><caption>Counties in this district</caption>
+      <thead><tr><th scope="col">County</th><th scope="col" class="n">${word}</th></tr></thead>
+      <tbody>${d.c.map(([f, share]) => { const i = C.idx.get(f); return `<tr${f === S.sel ? ' class="me"' : ''}><td><button data-c="${f}"${f === S.sel ? ' aria-current="true"' : ''}>${esc(C.name[i])}</button></td><td class="n">${fmt(C.v[k][i], m)}${share < 0.99 ? `<br><span class="part">${share < 0.01 ? 'under 1' : Math.round(100 * share)}% of its land</span>` : ''}</td></tr>`; }).join('')}</tbody>
+    </table>
+    <p class="note">There is no single WISDOM value for a district yet: combining county estimates, especially for counties split between districts, is still being worked out. District lines are those of the ${esc(SEARCH.vintage)}; some states redrew their districts for the 2026 election.</p>
+    <div><button class="btn" id="dist-clear">Clear district</button></div>
+  </section>`;
 }
 
 // ---------------------------------------------------------------- shared controls + routing
@@ -606,6 +719,7 @@ function render() {
 function route() { S.view = 'map'; render(); }
 function setGeo(geo) {
   if (geo === S.geo) return;
+  S.district = null; S.city = null;
   const from = D[S.geo], i = from.idx.get(S.sel);
   if (geo === 'state') S.sel = i != null ? S.sel.slice(0, 2) : null;
   else { // most populous county of the selected state
@@ -630,18 +744,25 @@ function wire() {
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   $('#fsize').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.fontScale = +b.dataset.v; applyFont(); try { localStorage.setItem('wisdom-atlas-text', String(S.fontScale)); } catch (err) {} render(); });
   $('#mapvar').addEventListener('change', e => { S.mapVar = e.target.value; render(); });
-  $('#statefilter').addEventListener('change', e => { S.stateFilter = e.target.value; const i = D.state.byAbbr.get(S.stateFilter); MAP.zoomTo(i != null ? D.state.ids[i] : null); render(); });
-  const pick = e => { const b = e.target.closest('button[data-id]'); if (b) { S.sel = b.dataset.id; $('#results').hidden = true; render(); } };
-  ['#rank-hi', '#rank-lo', '#results'].forEach(id => $(id).addEventListener('click', pick));
-  $('#search').addEventListener('input', e => {
-    const q = e.target.value.trim().toLowerCase(), g = D[S.geo], out = [];
-    if (q.length >= 2) {
-      const a = [], b = [];
-      for (let i = 0; i < g.n; i++) { const nm = placeName(g, i).toLowerCase(); if (nm.startsWith(q)) a.push(i); else if (nm.includes(q)) b.push(i); }
-      const byPop = (i, j) => (g.pop[j] || 0) - (g.pop[i] || 0);
-      out.push(...a.sort(byPop).slice(0, 8)); out.push(...b.sort(byPop).slice(0, 8 - out.length));
-    }
-    $('#results').hidden = !out.length; $('#results').innerHTML = out.map(i => `<button data-id="${g.ids[i]}">${esc(placeName(g, i))}</button>`).join('');
+  $('#statefilter').addEventListener('change', e => { S.stateFilter = e.target.value; S.district = null; S.city = null; const i = D.state.byAbbr.get(S.stateFilter); MAP.zoomTo(i != null ? D.state.ids[i] : null); render(); });
+  $('#results').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (b) { const r = RESULTS[+b.dataset.r]; closeSearch(); r.act(); } });
+  const srch = $('#search');
+  srch.addEventListener('focus', () => loadSearch());
+  srch.addEventListener('input', () => { const q = srch.value.trim(); showResults(q); loadSearch().then(() => { if (srch.value.trim() === q) showResults(q); }); });
+  srch.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && RESULTS.length) { e.preventDefault(); const r = RESULTS[0]; closeSearch(); r.act(); }
+    if (e.key === 'Escape') closeSearch();
+    if (e.key === 'ArrowDown') { const b = $('#results button'); if (b) { e.preventDefault(); b.focus(); } }
+  });
+  $('#results').addEventListener('keydown', e => {
+    const bs = [...$('#results').querySelectorAll('button')], j = bs.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' && j < bs.length - 1) { e.preventDefault(); bs[j + 1].focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); (j > 0 ? bs[j - 1] : srch).focus(); }
+    if (e.key === 'Escape') { closeSearch(); srch.focus(); }
+  });
+  $('#district').addEventListener('click', e => {
+    if (e.target.closest('#dist-clear')) { S.district = null; MAP.zoomTo(null); render(); return; }
+    const b = e.target.closest('button[data-c]'); if (b) { S.sel = b.dataset.c; S.city = null; render(); }
   });
   $('#copyclose').addEventListener('click', () => $('#copybox').style.display = 'none');
   addEventListener('hashchange', route);
@@ -660,12 +781,14 @@ function start(saved) {
     if (saved && saved.S) Object.assign(S, saved.S);
     const want = new URLSearchParams(location.search).get('place');
     if (want && /^\d{2}(\d{3})?$/.test(want)) { S.geo = want.length === 2 ? 'state' : 'county'; S.sel = want; }
+    S.district = null; S.city = null;
     applyFont();
     $('#loading').remove();
     refreshPickers();
     $('#statefilter').innerHTML = '<option value="">All states</option>' + d3.range(D.state.n).sort((a, b) => d3.ascending(D.state.name[a], D.state.name[b])).map(i => `<option value="${D.state.st[i]}">${esc(D.state.name[i])}</option>`).join('');
     initMap(); wire(); route();
     if (S.stateFilter) { const i = D.state.byAbbr.get(S.stateFilter); if (i != null) MAP.zoomTo(D.state.ids[i]); }
+    if (want && /^\d{4}$/.test(want)) loadSearch().then(() => pickDistrict(want));
   }).catch(err => { $('#loading').textContent = 'The data files did not load. Reload the page; if it keeps failing, the data files are missing from this artifact.'; console.error(err); });
 }
 window.claude?.hot?.snapshot?.(() => ({ S }));
