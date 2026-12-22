@@ -11,7 +11,8 @@ import pandas as pd
 
 RAW, SITE = sys.argv[1], sys.argv[2]
 
-counties = pd.read_csv(f"{SITE}/counties.csv", dtype=str, usecols=["fips", "name", "st"])
+counties = pd.read_csv(f"{SITE}/counties.csv", dtype=str, usecols=["fips", "name", "st", "pop"])
+cpop = dict(zip(counties["fips"], pd.to_numeric(counties["pop"]).fillna(0)))
 fips_ok = set(counties["fips"])
 st_of = {f[:2]: s for f, s in zip(counties["fips"], counties["st"])}
 
@@ -26,9 +27,10 @@ totals = e[e["SUMLEV"] == "162"].set_index(place_key[e["SUMLEV"] == "162"])
 parts = e[e["SUMLEV"] == "157"].assign(key=place_key, fips=e["STATE"] + e["COUNTY"])
 parts = parts[parts["fips"].isin(fips_ok)]
 
+# Census type words are lower case ("Carson City" is a name, "Madison city" a type)
 TYPE = re.compile(r"\s+(city|town|village|borough|municipality|city and borough|urban county|metro township|"
                   r"consolidated government|unified government|metropolitan government|metro government|corporation)"
-                  r"(\s+\(balance\))?$", re.I)
+                  r"(\s+\(balance\))?$")
 def clean(name):
     name = re.sub(r"\s+\(balance\)$", "", name)
     name = re.sub(r"^(.*?)[-/].*(metropolitan|metro|consolidated|unified) government$", r"\1", name, flags=re.I)
@@ -48,20 +50,34 @@ for key, grp in parts.groupby("key"):
 # a "(balance)" row that repeats an active place of the same name (Milford, CT) is dropped
 active = {(r[0], r[1]) for r in rows if r[6] != "F"}
 rows = [r for r in rows if not (r[6] == "F" and (r[0], r[1]) in active)]
-# Honolulu is not incorporated (the Census counts it as the "Urban Honolulu" CDP), so it is not in the estimates
-# file; add it by hand with its 2020 Census population so a search for Honolulu finds it.
-rows.append(["Honolulu", "HI", "15003", 350964, [], 1.0, "S", "Urban Honolulu"])
+# New York City's boroughs are counties, but people search for them by borough name
+for boro, f in [("Manhattan", "36061"), ("Brooklyn", "36047"), ("Queens", "36081"), ("The Bronx", "36005"), ("Staten Island", "36085")]:
+    rows.append([boro, "NY", f, int(cpop[f]), [], 1.0, "S", boro])
+# Honolulu is not incorporated: the estimates file lists it as "Urban Honolulu CDP" (status S, like the many
+# "Balance of … County" rows), so it is added on its own.
+hnl = pd.read_csv(f"{RAW}/sub_est2024.csv", dtype=str, encoding="latin-1").query('SUMLEV == "162" and NAME == "Urban Honolulu CDP"')
+assert len(hnl) == 1
+rows.append(["Honolulu", "HI", "15003", int(hnl["POPESTIMATE2024"].iloc[0]), [], 1.0, "S", "Urban Honolulu"])
 rows.sort(key=lambda r: -r[3])
 # the same cleaned name twice in one state (a city and a town of the same name): keep the Census name with its type
 seen = {}
 for r in rows:
     seen[(r[0], r[1])] = seen.get((r[0], r[1]), 0) + 1
+def alias(name):
+    """A second name the search treats as exact: Lexington for Lexington-Fayette, Macon for Macon-Bibb County,
+    Boise for Boise City, Ventura for San Buenaventura (Ventura)."""
+    m = re.search(r"\(([^)]+)\)", name)
+    if m: return m.group(1)
+    if re.search(r"[-/]", name): return re.split(r"[-/]", name)[0].strip()
+    if name.endswith(" City") and len(name) > 5: return name[:-5]
+    return ""
 for r in rows:
     full = r.pop(); r.pop()
     if seen[(r[0], r[1])] > 1:
         r[0] = full
+    r.append(alias(r[0]))
 json.dump(dict(vintage="Census Bureau city and town population estimates, July 2024",
-               cols=["name", "st", "county", "pop", "also", "share_in_county"], rows=rows),
+               cols=["name", "st", "county", "pop", "also", "share_in_county", "alias"], rows=rows),
           open(f"{SITE}/places.json", "w"), separators=(",", ":"))
 print("places", len(rows), "names shared within a state", sum(1 for v in seen.values() if v > 1))
 
@@ -75,9 +91,10 @@ r = r[(r["land"] > 0) & (r["GEOID_CD119_20"].str[:2].astype(int) <= 56)]
 # so for Connecticut the overlap is measured from the district and county shapes instead.
 r = r[~r["GEOID_COUNTY_20"].str.startswith("09")]
 # slivers under half a percent of a county's land are boundary noise, not part of the district
-MIN_SHARE = 0.005
+# (a small share of a huge county can still be a town: CA-40 holds Chino Hills, 0.2% of San Bernardino County)
+MIN_SHARE, MIN_LAND = 0.005, 2e6   # share of the county's land, square meters
 cover = {gid: [[c, round(float(l / cl), 3)] for c, l, cl in zip(g["GEOID_COUNTY_20"], g["land"], g["cland"])
-               if c in fips_ok and l / cl >= MIN_SHARE]
+               if c in fips_ok and (l / cl >= MIN_SHARE or l >= MIN_LAND)]
          for gid, g in r.groupby("GEOID_CD119_20")}
 
 import shapefile

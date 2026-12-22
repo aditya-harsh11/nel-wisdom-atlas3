@@ -74,7 +74,7 @@ server.listen(0, async () => {
     check((await p.textContent('#results button >> nth=0')).includes('City'), 'search finds cities');
     await p.press('#search', 'Enter'); await p.waitForTimeout(300);
     check((await p.textContent('#profile .pname')).startsWith('Alameda County') && (await p.textContent('#profile .cityline')).includes('Berkeley'), 'a city opens its county, with a note naming the city');
-    for (const [q, want] of [['Berkeley, California', 'Berkeley, CA'], ['indianapolis', 'Indianapolis, IN'], ['washington, dc', 'Washington, DC'], ['st louis', 'St. Louis, MO'], ['AK-AL', "Alaska's at-large"]]) {
+    for (const [q, want] of [['Berkeley, California', 'Berkeley, CA'], ['indianapolis', 'Indianapolis, IN'], ['washington, dc', 'Washington, DC'], ['st louis', 'St. Louis'], ['AK-AL', "Alaska's at-large"], ['boise', 'Boise City, ID'], ['lexington', 'Lexington-Fayette, KY'], ['port washington', 'Port Washington, WI'], ['prince georges', "Prince George's County, MD"], ['brooklyn', 'Brooklyn, NY']]) {
       await p.fill('#search', q); await p.waitForTimeout(400);
       check((await p.textContent('#results button >> nth=0')).startsWith(want), `search "${q}" finds ${want}`);
     }
@@ -106,6 +106,10 @@ server.listen(0, async () => {
     await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await p.mouse.wheel(0, -400); await p.waitForTimeout(400);
     check(/scale\(/.test(await p.evaluate(() => document.querySelector('#map > g').getAttribute('transform') || '')), 'mouse wheel zooms the map');
 
+    await p.fill('#search', 'zzzz'); await p.waitForTimeout(400);
+    const axeNone = await new AxeBuilder({ page: p }).include('.rail.l').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    check(axeNone.violations.length === 0 && (await p.textContent('#results-msg')) === 'No place by that name.', `no-results message passes the accessibility scan (${axeNone.violations.map(v => v.id).join(', ') || 'none failing'})`);
+    await p.fill('#search', '');
     const axe = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     for (const v of axe.violations) console.log(`  axe: ${v.id} (${v.impact}) on ${v.nodes.length} elements, e.g. ${v.nodes[0].target.join(' ')}`);
     check(axe.violations.length === 0, `automated WCAG 2.1 AA scan (${axe.violations.length} rule${axe.violations.length === 1 ? '' : 's'} failing)`);
