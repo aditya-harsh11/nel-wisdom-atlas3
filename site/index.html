@@ -96,7 +96,7 @@ legend { padding: 0; }
 .results button { all: unset; display: flex; justify-content: space-between; gap: 10px; width: 100%; box-sizing: border-box; padding: 6px 9px; cursor: pointer; }
 .results button:hover, .results button:focus-visible { background: var(--accent-soft); }
 .results .rt { flex: none; font-size: 0.6875rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
-.results .none { padding: 6px 9px; color: var(--ink-2); }
+.results .none, .results.none { padding: 6px 9px; color: var(--ink-2); }
 #profile { display: flex; flex-direction: column; gap: 18px; }
 .cityline { background: var(--accent-soft); border-radius: 6px; padding: 9px 11px; font-size: 0.8125rem; }
 .dist { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--rule); }
@@ -105,7 +105,7 @@ legend { padding: 0; }
 .dist .cmpt button { all: unset; cursor: pointer; display: block; padding: 7px 6px; width: 100%; box-sizing: border-box; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .dist .cmpt button:focus-visible { outline: 2px solid var(--mark); outline-offset: -2px; }
 .dist .part { font-size: 0.6875rem; color: var(--ink-2); white-space: nowrap; }
-.dist .dtw { max-height: 42vh; overflow-y: auto; }
+.dist .dtw { max-height: 26vh; overflow-y: auto; }
 @media (max-width: 1180px) { .dist .dtw { max-height: none; } }
 #map path.c.out { opacity: .2; }
 #map .cdo { fill: none; stroke: var(--ink); stroke-width: 2px; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; pointer-events: none; }
@@ -698,8 +698,8 @@ function searchAll(q) {
   cand.sort((a, b) => (a.tr - b.tr) || (weight(b) - weight(a)));
   const top = cand.slice(0, Math.max(0, 10 - out.length));
   // two places with the same name in one state: add the county
-  const dup = d3.rollup(top, v => v.length, c => c.label);
-  top.forEach(c => { if (dup.get(c.label) > 1 && c.county) c.label += ` (${D.county.name[D.county.idx.get(c.county)]})`; });
+  const dup = d3.rollup(top.filter(c => c.t === 'City'), v => v.length, c => c.label);
+  top.forEach(c => { if (c.t === 'City' && dup.get(c.label) > 1) c.label += ` (${D.county.name[D.county.idx.get(c.county)]})`; });
   out.push(...top);
   return out;
 }
@@ -758,6 +758,8 @@ function pickDistrict(id) {
 function renderDistrict(d) {
   const box = $('#district');
   if (!d) { box.hidden = true; box.innerHTML = ''; return; }
+  const keep = box.dataset.d === d.id ? box.querySelector('.dtw')?.scrollTop || 0 : 0;   // same district: keep the list's scroll
+  box.dataset.d = d.id;
   const C = D.county, k = S.mapVar, m = VAR.get(k), part = d.c.filter(c => c[1] < 0.99).length;
   const word = m.unit === '%' ? 'Percent' : 'Value';
   box.hidden = false;
@@ -765,13 +767,14 @@ function renderDistrict(d) {
     <span class="dk">Congressional district · ${esc(SEARCH.vintage)}</span>
     <h2 class="pname" id="dist-h">${esc(distName(d))}</h2>
     <p class="hint">${d.c.length === 1 ? 'One county' : d.c.length + ' counties'}${part ? `, ${part === d.c.length ? (part === 1 ? 'only partly' : 'all only partly') : part + ' of them only partly'}` : ''}. Pick a county to see its numbers.</p>
-    <div class="dtw" tabindex="0" role="region" aria-label="Counties in this district"><table class="cmpt"><caption>Counties in this district</caption>
+    <div class="dtw"${narrow() ? '' : ' tabindex="0" role="region" aria-label="Counties in this district"'}><table class="cmpt"><caption>Counties in this district</caption>
       <thead><tr><th scope="col">County</th><th scope="col" class="n">${word}</th></tr></thead>
       <tbody>${d.c.map(([f, share]) => { const i = C.idx.get(f); return `<tr${f === S.sel ? ' class="me"' : ''}><td><button data-c="${f}"${f === S.sel ? ' aria-current="true"' : ''}>${esc(C.name[i])}</button></td><td class="n">${fmt(C.v[k][i], m)}${share < 0.99 ? `<br><span class="part">${share < 0.01 ? 'under 1' : Math.round(100 * share)}% of its land</span>` : ''}</td></tr>`; }).join('')}</tbody>
     </table></div>
     <p class="note">Shares are of a county's land, not its people. There is no single WISDOM value for a district yet: combining county estimates, especially for counties split between districts, is still being worked out. District lines are those of the ${esc(SEARCH.vintage)}; some states redrew their districts for the 2026 election.</p>
     <div><button class="btn" id="dist-clear">Clear district</button></div>
   </section>`;
+  const dtw = box.querySelector('.dtw'); if (dtw) dtw.scrollTop = keep;
 }
 
 // ---------------------------------------------------------------- shared controls + routing
@@ -854,9 +857,17 @@ function wire() {
     const b = e.target.closest('button[data-c]');
     if (b) {
       S.sel = b.dataset.c; S.city = null; render();
-      $(`#district button[data-c="${S.sel}"]`)?.focus({ preventScroll: true });
-      // the county's numbers sit above the list; on narrow screens scroll up to them
+      const nb = $(`#district button[data-c="${S.sel}"]`);
+      nb?.focus({ preventScroll: true });
+      // the county's numbers sit above the list: on narrow screens scroll up to them; on wide screens bring the
+      // panel back to its top if they scrolled out of sight, then keep the clicked row in view inside the list
       if (narrow()) $('#profile').scrollIntoView({ block: 'start', behavior: smooth() });
+      else {
+        const rail = $('.rail.r');
+        if ($('#profile .cmpt').getBoundingClientRect().top < rail.getBoundingClientRect().top) rail.scrollTop = 0;
+        const list = $('#district .dtw');
+        if (nb && list) { const lr = list.getBoundingClientRect(), br = nb.getBoundingClientRect(); if (br.top < lr.top || br.bottom > lr.bottom) list.scrollTop += br.top - lr.top - lr.height / 2; }
+      }
     }
   });
   $('#copyclose').addEventListener('click', () => $('#copybox').style.display = 'none');

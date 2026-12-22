@@ -68,6 +68,7 @@ def alias(name):
     Boise for Boise City, Ventura for San Buenaventura (Ventura)."""
     m = re.search(r"\(([^)]+)\)", name)
     if m: return m.group(1)
+    if name == "New York": return "NYC"
     if re.search(r"[-/]", name): return re.split(r"[-/]", name)[0].strip()
     if name.endswith(" City") and len(name) > 5: return name[:-5]
     return ""
