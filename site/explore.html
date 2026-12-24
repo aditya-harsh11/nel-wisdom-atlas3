@@ -370,6 +370,10 @@ th { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: v
 </section>
 </main>
 </div><!-- /.screen -->
+<script>
+// how tall the header is, so the map or chart can fill the rest of the screen
+(() => { const f = () => document.documentElement.style.setProperty('--hdr', document.querySelector('main').getBoundingClientRect().top + scrollY + 'px'); f(); addEventListener('resize', f); addEventListener('load', f); })();
+</script>
 
 <section class="support" aria-labelledby="support-h">
   <div class="box">

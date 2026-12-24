@@ -105,8 +105,6 @@ legend { padding: 0; }
 .dist .cmpt button { all: unset; cursor: pointer; display: block; padding: 7px 6px; width: 100%; box-sizing: border-box; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .dist .cmpt button:focus-visible { outline: 2px solid var(--mark); outline-offset: -2px; }
 .dist .part { font-size: 0.6875rem; color: var(--ink-2); white-space: nowrap; }
-.dist .dtw { max-height: 26vh; overflow-y: auto; }
-@media (max-width: 1180px) { .dist .dtw { max-height: none; } }
 #map path.c.out { opacity: .2; }
 #map .cdo { fill: none; stroke: var(--ink); stroke-width: 2px; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 
@@ -285,6 +283,10 @@ th { font-size: 0.6875rem; letter-spacing: .07em; text-transform: uppercase; col
 
 </main>
 </div><!-- /.screen -->
+<script>
+// how tall the header is, so the map or chart can fill the rest of the screen
+(() => { const f = () => document.documentElement.style.setProperty('--hdr', document.querySelector('main').getBoundingClientRect().top + scrollY + 'px'); f(); addEventListener('resize', f); addEventListener('load', f); })();
+</script>
 
 <section class="support" aria-labelledby="support-h">
   <div class="box">
@@ -761,7 +763,6 @@ function pickDistrict(id) {
 function renderDistrict(d) {
   const box = $('#district');
   if (!d) { box.hidden = true; box.innerHTML = ''; return; }
-  const keep = box.dataset.d === d.id ? box.querySelector('.dtw')?.scrollTop || 0 : 0;   // same district: keep the list's scroll
   box.dataset.d = d.id;
   const C = D.county, k = S.mapVar, m = VAR.get(k), part = d.c.filter(c => c[1] < 0.99).length;
   const word = m.unit === '%' ? 'Percent' : 'Value';
@@ -770,20 +771,13 @@ function renderDistrict(d) {
     <span class="dk">Congressional district · ${esc(SEARCH.vintage)}</span>
     <h2 class="pname" id="dist-h">${esc(distName(d))}</h2>
     <p class="hint">${d.c.length === 1 ? 'One county' : d.c.length + ' counties'}${part ? `, ${part === d.c.length ? (part === 1 ? 'only partly' : 'all only partly') : part + ' of them only partly'}` : ''}. Pick a county to see its numbers.</p>
-    <div class="dtw"${narrow() ? '' : ' tabindex="0" role="region" aria-label="Counties in this district"'}><table class="cmpt"><caption>Counties in this district</caption>
+    <div class="dtw"><table class="cmpt"><caption>Counties in this district</caption>
       <thead><tr><th scope="col">County</th><th scope="col" class="n">${word}</th></tr></thead>
       <tbody>${d.c.map(([f, share]) => { const i = C.idx.get(f); return `<tr${f === S.sel ? ' class="me"' : ''}><td><button data-c="${f}"${f === S.sel ? ' aria-current="true"' : ''}>${esc(C.name[i])}</button></td><td class="n">${fmt(C.v[k][i], m)}${share < 0.99 ? `<br><span class="part">${share < 0.01 ? 'under 1' : Math.round(100 * share)}% of its land</span>` : ''}</td></tr>`; }).join('')}</tbody>
     </table></div>
     <p class="note">Shares are of a county's land, not its people. There is no single WISDOM value for a district yet: combining county estimates, especially for counties split between districts, is still being worked out. District lines are those of the ${esc(SEARCH.vintage)}; some states redrew their districts for the 2026 election.</p>
     <div><button class="btn" id="dist-clear">Clear district</button></div>
   </section>`;
-  const dtw = box.querySelector('.dtw');
-  if (dtw) {
-    dtw.scrollTop = keep;
-    // a new district: if the selected county's row is below the list's visible part, scroll the list to it
-    const me = !keep && dtw.querySelector('tr.me');
-    if (me) { const off = me.getBoundingClientRect().top - dtw.getBoundingClientRect().top; if (off + me.offsetHeight > dtw.clientHeight) dtw.scrollTop = off - dtw.clientHeight / 2; }
-  }
 }
 
 // ---------------------------------------------------------------- shared controls + routing
@@ -870,15 +864,8 @@ function wire() {
       S.sel = b.dataset.c; S.city = null; render();
       const nb = $(`#district button[data-c="${S.sel}"]`);
       nb?.focus({ preventScroll: true });
-      // the county's numbers sit above the list: on narrow screens scroll up to them; on wide screens bring the
-      // panel back to its top if they scrolled out of sight, then keep the clicked row in view inside the list
-      if (narrow()) $('#profile').scrollIntoView({ block: 'start', behavior: smooth() });
-      else {
-        const rail = $('.rail.r');
-        if ($('#profile .cmpt').getBoundingClientRect().top < rail.getBoundingClientRect().top) rail.scrollTop = 0;
-        const list = $('#district .dtw');
-        if (nb && list) { const lr = list.getBoundingClientRect(), br = nb.getBoundingClientRect(); if (br.top < lr.top || br.bottom > lr.bottom) list.scrollTop += br.top - lr.top - lr.height / 2; }
-      }
+      // the county's numbers sit above the list: on narrow screens scroll up to them, on wide screens only if they are out of sight
+      if (narrow() || $('#profile .cmpt').getBoundingClientRect().top < 0) $('#profile').scrollIntoView({ block: 'start', behavior: smooth() });
     }
   });
   $('#copyclose').addEventListener('click', () => $('#copybox').style.display = 'none');

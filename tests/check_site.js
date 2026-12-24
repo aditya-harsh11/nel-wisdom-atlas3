@@ -15,6 +15,8 @@ const server = http.createServer((req, res) => {
 });
 
 const fails = [];
+// boxes inside the page that scroll up and down on their own (the page itself should be the only one)
+const innerScrollers = p => p.evaluate(() => [...document.querySelectorAll('body *')].filter(el => el.offsetParent && /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1).map(el => el.id || el.className));
 const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) fails.push(msg); };
 
 server.listen(0, async () => {
@@ -40,6 +42,7 @@ server.listen(0, async () => {
     check(await p.getAttribute('.support .give', 'href') === 'https://secure.supportuw.org/give/?id=105195a6-a57c-488c-af39-29520fec9bf0', 'donate button links to the same UW Foundation page as IDS');
     check(await p.getAttribute('.rail.r a.cta', 'href') === 'explore.html' && await p.evaluate(() => getComputedStyle(document.querySelector('.cta')).backgroundColor) === 'rgb(197, 5, 12)', 'red Explore associations button sits in the right panel');
     check(await p.locator('#rank-hi, #rank-lo').count() === 0, 'no highest and lowest lists');
+    check((await innerScrollers(p)).length === 0, 'map page has one scrollbar: the side panels do not scroll on their own');
     check(await p.evaluate(() => [...document.querySelectorAll('.view')].map(v => v.id).join()) === 'v-map', 'map is the only view');
 
     const ticks = () => p.evaluate(() => [...document.querySelectorAll('#legend-bar text')].map(t => t.textContent).join(' | '));
@@ -128,6 +131,7 @@ server.listen(0, async () => {
     check(await p.locator('#scatter circle').count() > 3000, 'scatterplot shows more than 3,000 counties by default');
     check(await p.locator('#scatter .fit').count() === 1, 'scatterplot draws a best-fit line');
     check(await p.locator('.tabs a').count() === 8 && await p.locator('.support .give').count() === 1, 'explore page has the same tabs and donate box');
+    check((await innerScrollers(p)).length === 0, 'explore page has one scrollbar: the side panels do not scroll on their own');
     check(await p.locator('.caveat').count() === 0, 'explore page has no "read before quoting" banner');
     check(await p.evaluate(() => ['svi', 'nri_risk', 'heat_risk', 'jail_rate', 'overdose'].every(k => document.querySelector(`#xvar option[value="${k}"]`))), 'new measures (vulnerability, climate, jail, overdose) can be picked');
     await p.click('.nav a[data-view="matrix"]'); await p.waitForTimeout(800);
@@ -142,6 +146,7 @@ server.listen(0, async () => {
     check((await p.textContent('#profile .pname')).startsWith('Milwaukee County'), 'a map link with ?place= opens that county');
     await p.goto(base + '/index.html?place=0612'); await p.waitForSelector('#dist-h', { timeout: 10000 });
     check((await p.textContent('#dist-h')) === "California's 12th district", 'a map link with a district code opens that district');
+    check((await innerScrollers(p)).length === 0, 'with a district open, its county list does not scroll on its own');
 
     check(errors.length === 0, `no JavaScript errors${errors.length ? ': ' + errors.join(' / ') : ''}`);
   } catch (e) { check(false, 'test run crashed: ' + e.message); }

@@ -10,9 +10,15 @@
 html, body { height: auto; }
 body { display: block; }
 
-/* The map and its panels fill one screen; the donate box and footer sit below it. */
-.screen { height: 100vh; min-height: 640px; display: flex; flex-direction: column; }
-.screen > main { flex: 1; min-height: 0; }
+/* One scrollbar for the whole page: the side panels grow to their full length and the map or chart
+   stays in view beside them while you scroll; the donate box and footer sit below. */
+.screen { display: flex; flex-direction: column; }
+.screen > main { flex: 1; }
+@media (min-width: 1181px) {
+  .view.on { height: auto; }
+  .rail { overflow: visible; }
+  #v-map .plate, #v-correlate .plate { position: sticky; top: 0; align-self: start; height: max(460px, calc(100vh - var(--hdr, 170px))); }
+}
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .skip { position: absolute; left: 8px; top: -60px; z-index: 50; background: #fff; color: var(--uw-red); padding: 8px 12px; border-radius: 4px; font-weight: 700; }
